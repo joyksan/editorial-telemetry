@@ -6,8 +6,6 @@ export const MODULE_LABELS = {
 } as const;
 
 export type ModuleId = keyof typeof MODULE_LABELS;
-export const INSTRUMENT_MODULES = ["spec", "transit"] as const;
-export type InstrumentModuleId = typeof INSTRUMENT_MODULES[number];
 
 export const MODULE_TITLES: Record<ModuleId, string> = {
   spec: "SPEC.00 // Editorial Technical Minimalism",

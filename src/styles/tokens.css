@@ -25,6 +25,7 @@
   }
 
   html {
+    scrollbar-gutter: stable;
     background-color: var(--color-canvas);
     color: var(--color-ink-primary);
     font-family: var(--font-sans);

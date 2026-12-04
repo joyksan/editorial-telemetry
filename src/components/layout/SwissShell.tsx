@@ -1,13 +1,15 @@
 import { useEffect, type ReactNode } from "react";
+import type { ModuleId } from "../../moduleNavigation";
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
-import styles from "../../styles/tokens.css?inline";
+import "../../styles/tokens.css";
 import { TelemetryBar } from "../telemetry/TelemetryBar";
 
 interface SwissShellProps {
+  activeModule: ModuleId;
   children: ReactNode;
 }
 
-export function SwissShell({ children }: SwissShellProps) {
+export function SwissShell({ activeModule, children }: SwissShellProps) {
   const xRay = useTelemetryStore((s) => s.xRay);
   const setCursor = useTelemetryStore((s) => s.setCursor);
 
@@ -30,16 +32,18 @@ export function SwissShell({ children }: SwissShellProps) {
 
   return (
     <div className="min-h-screen w-full bg-canvas text-ink-primary">
-      <style>{styles}</style>
       {/* 1px 헤어라인을 gap-px로 생성하는 12컬럼 스위스 셸 */}
-      <div className="relative mx-auto grid min-h-screen max-w-[1440px] grid-cols-12 grid-rows-[auto_1fr_auto] gap-px border-x border-hairline bg-hairline">
+      <div
+        data-module={activeModule}
+        className="relative mx-auto grid min-h-screen max-w-[1440px] grid-cols-12 grid-rows-[auto_minmax(0,1fr)_auto] gap-px border-x border-hairline bg-hairline min-[1025px]:data-[module=transit]:h-dvh min-[1025px]:data-[module=transit]:min-h-[720px]"
+      >
         {/* 상단 고정 뷰파인더 바 */}
         <header className="sticky top-0 z-30 col-span-12 bg-canvas">
           <TelemetryBar />
         </header>
 
         {/* 모듈 슬롯: 각 모듈은 내부적으로 12컬럼 서브그리드 구성 */}
-        <main className="col-span-12 grid grid-cols-12 gap-px bg-hairline">
+        <main className="col-span-12 grid min-h-0 grid-cols-12 gap-px bg-hairline">
           {children}
         </main>
 

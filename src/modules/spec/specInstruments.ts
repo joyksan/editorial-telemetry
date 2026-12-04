@@ -13,7 +13,6 @@ export function startSpecInstruments(root: HTMLDivElement) {
     lang: useTelemetryStore.getState().lang,
     bpm: 162,
     audioEnabled: false,
-    xrayEnabled: false,
     reducedMotion: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     currentPhase: "p1" as Phase,
     activeFilter: "ALL",
@@ -82,51 +81,16 @@ export function startSpecInstruments(root: HTMLDivElement) {
   }
 
   /* =======================================================================
-     05. TOP BAR CONTROLS: X-RAY, AUDIO, LANGUAGE, CLOCK, PHASE OBSERVER
+     05. AUDIO, LANGUAGE, AND SCROLL PHASE
      ======================================================================= */
-  const btnXray = element("btnXray");
-  const xrayOverlay = element("xrayOverlay");
-  const btnAudio = element("btnAudio");
-  const phaseIndicator = element("phaseIndicator");
-  const liveClock = element("liveClock");
   const jitterClock = element("jitterClock");
 
-  btnXray.addEventListener("click", () => {
-    state.xrayEnabled = !state.xrayEnabled;
-    btnXray.classList.toggle("is-active", state.xrayEnabled);
-    btnXray.setAttribute("aria-pressed", String(state.xrayEnabled));
-    xrayOverlay.classList.toggle("is-active", state.xrayEnabled);
-  });
-
-  btnAudio.addEventListener("click", () => {
-    if (!state.audioEnabled) {
-      const ok = ensureAudioContext();
-      if (ok) {
-        state.audioEnabled = true;
-        btnAudio.textContent = "[AUDIO: ON]";
-        btnAudio.classList.add("is-active");
-        btnAudio.setAttribute("aria-pressed", "true");
-        playTone(523.25, 0.14, 0.16);
-      }
-    } else {
-      state.audioEnabled = false;
-      btnAudio.textContent = "[AUDIO: OFF]";
-      btnAudio.classList.remove("is-active");
-      btnAudio.setAttribute("aria-pressed", "false");
-    }
-  });
+  state.audioEnabled = useTelemetryStore.getState().audioEnabled && ensureAudioContext();
 
   // Language Switcher
   function applyLanguage(lang: LangCode) {
     state.lang = lang;
     const dict = I18N[lang];
-
-    all(".lang-btn").forEach((btn) => {
-      const code = (btn.getAttribute("data-lang") ?? "");
-      const active = code === lang;
-      btn.classList.toggle("is-active", active);
-      btn.textContent = active ? `[${code.toUpperCase()}]` : code.toUpperCase();
-    });
 
     all("[data-i18n]").forEach((el) => {
       const label = translatedText(dict, el.dataset.i18n ?? "");
@@ -134,16 +98,10 @@ export function startSpecInstruments(root: HTMLDivElement) {
     });
 
     // Update phase indicator
-    phaseIndicator.textContent = dict.phases[state.currentPhase];
+    useTelemetryStore.getState().setPhaseLabel(dict.phases[state.currentPhase]);
     // Re-render archive rows in chosen language
     renderArchiveRows();
   }
-
-  all(".lang-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      useTelemetryStore.getState().setLang(btn.dataset.lang as LangCode);
-    });
-  });
 
   // Scroll-linked Phase Indicator
   const phaseSections = [
@@ -180,10 +138,7 @@ export function startSpecInstruments(root: HTMLDivElement) {
     }
     if (activeKey !== state.currentPhase) {
       state.currentPhase = activeKey;
-      phaseIndicator.textContent = I18N[state.lang].phases[activeKey];
-      phaseIndicator.classList.remove("phase-step-flash");
-      void phaseIndicator.offsetWidth;
-      phaseIndicator.classList.add("phase-step-flash");
+      useTelemetryStore.getState().setPhaseLabel(I18N[state.lang].phases[activeKey]);
     }
   }
 
@@ -492,14 +447,12 @@ export function startSpecInstruments(root: HTMLDivElement) {
     const dt = Math.min(0.08, (now - prevTime) / 1000);
     prevTime = now;
 
-    // 1. Live System Clock & Jitter Monitor Clock
+    // 1. Jitter Monitor Clock
     const d = new Date();
     const hh = pad(d.getHours(), 2);
     const mm = pad(d.getMinutes(), 2);
     const ss = pad(d.getSeconds(), 2);
-    const ms1 = Math.floor(d.getMilliseconds() / 100);
     const ms3 = pad(d.getMilliseconds(), 3);
-    liveClock.textContent = `${hh}:${mm}:${ss}.${ms1}`;
     jitterClock.textContent = `${hh}:${mm}:${ss}.${ms3}`;
 
     // 2. Advance MIDI Playhead synced to BPM (2 eighth-note steps per beat)
@@ -917,8 +870,12 @@ export function startSpecInstruments(root: HTMLDivElement) {
     });
   });
 
-  if (state.lang === "ko") renderArchiveRows();
-  else applyLanguage(state.lang);
+  if (state.lang === "ko") {
+    useTelemetryStore.getState().setPhaseLabel(I18N.ko.phases[state.currentPhase]);
+    renderArchiveRows();
+  } else {
+    applyLanguage(state.lang);
+  }
 
   function handleAllResizes() {
     resizeMidiCanvas();
@@ -946,6 +903,10 @@ export function startSpecInstruments(root: HTMLDivElement) {
   if (phaseSections.some((phase) => phase.id === phaseId)) root.querySelector(`#${phaseId}`)?.scrollIntoView();
   const unsubscribe = useTelemetryStore.subscribe((next, previous) => {
     if (next.lang !== previous.lang) applyLanguage(next.lang);
+    if (next.audioEnabled !== previous.audioEnabled) {
+      state.audioEnabled = next.audioEnabled && ensureAudioContext();
+      if (state.audioEnabled) playTone(523.25, 0.14, 0.16);
+    }
   });
   return () => {
     unsubscribe();

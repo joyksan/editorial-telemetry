@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { hashForModule, MODULE_LABELS, type ModuleId } from "../../moduleNavigation";
 import { CommandPaletteTrigger } from "../navigation/CommandPalette";
-import {
-  useTelemetryStore,
-  MODULE_LABELS,
-  type LangCode,
-  type ModuleId,
-} from "../../stores/useTelemetryStore";
+import { useTelemetryStore, type LangCode } from "../../stores/useTelemetryStore";
 
 const MODULES = Object.keys(MODULE_LABELS) as ModuleId[];
 
@@ -27,42 +23,48 @@ export function TelemetryBar() {
   }, []);
 
   return (
-    <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 text-xs sm:px-4">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-1.5 text-xs sm:px-4">
       {/* 좌측: 시그널 상태 도트 + 모듈 네비게이션 */}
-      <nav aria-label="Modules" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <nav aria-label="Modules" className="flex items-center gap-x-1 sm:gap-x-4">
         <span className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-tight">
-          <span className="inline-block h-1.5 w-1.5 bg-signal" />
-          ARCHIVE.SYS
+          <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-signal" />
+          <span className="hidden sm:inline">ARCHIVE.SYS</span>
         </span>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex items-center gap-x-0.5 sm:gap-x-2">
           {MODULES.map((id) => {
             const active = activeModule === id;
             const label = MODULE_LABELS[id];
             return (
-              <button
+              <a
                 key={id}
-                type="button"
+                href={hashForModule(id)}
                 aria-current={active ? "page" : undefined}
-                onClick={() => setActiveModule(id)}
+                onClick={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  setActiveModule(id);
+                }}
                 className={[
-                  "telemetry-num cursor-pointer px-1 text-[11px] transition-colors duration-140",
+                  "telemetry-num inline-flex min-h-7 items-center whitespace-nowrap px-0.5 text-[11px] transition-colors duration-140 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal sm:px-1",
                   active
                     ? "text-ink-primary font-medium"
-                    : "text-ink-muted hover:text-ink-primary",
+                    : "text-ink-secondary hover:text-ink-primary",
                 ].join(" ")}
               >
-                {active ? `[${label}]` : label}
-              </button>
+                <span aria-hidden="true" className={active ? undefined : "invisible"}>[</span>
+                {label}
+                <span aria-hidden="true" className={active ? undefined : "invisible"}>]</span>
+              </a>
             );
           })}
         </div>
       </nav>
 
       {/* 중앙: 현재 위상 라벨 */}
-      <div className="hidden lg:block spec-label">{phaseLabel}</div>
+      <div className="spec-label hidden min-w-0 flex-1 truncate text-center lg:block">{phaseLabel}</div>
 
       {/* 우측: 제어 스위치 + 시계 + 언어 */}
-      <div className="flex items-center gap-3 text-[11px]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
         <button
           type="button"
           aria-pressed={xRay}

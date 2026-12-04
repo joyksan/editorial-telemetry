@@ -1,76 +1,7 @@
-function XRayGrid() {
-  return (
-    <div id="xrayOverlay" className="xray-overlay" aria-hidden="true">
-      <div className="xray-col">
-        <span className="xray-col-tag">01</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">02</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">03</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">04</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">05</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">06</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">07</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">08</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">09</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">10</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">11</span>
-      </div>
-      <div className="xray-col">
-        <span className="xray-col-tag">12</span>
-      </div>
-    </div>
-  );
-}
-
-export function SpecificationToolbar() {
-  return (
-    <>
-      <div className="flex items-center gap-2.5 min-w-0">
-        <span className="signal-dot signal-dot--pulse" aria-hidden="true" />
-        <span className="telemetry text-[11px] font-medium tracking-tight text-[#222222] truncate">
-          {" SPEC.00 "}
-          <span className="text-[#9E9E9A]">//</span>{" "}
-          <span className="hidden sm:inline">EDITORIAL TECHNICAL MINIMALISM</span>
-          <span className="sm:hidden">ETM.SYS</span>
-        </span>
-      </div>
-      <div className="hidden lg:flex items-center gap-2">
-        <span className="spec-label text-[11px]" id="phaseIndicator">PHASE 01: SIGNAL STAGE</span>
-      </div>
-      <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-end">
-        <span id="liveClock" className="telemetry text-[11px] text-[#6E6E6B] pr-1 hidden md:inline">00:00:00.0</span>
-        <button id="btnXray" type="button" className="inst-btn" aria-pressed="false" title="Toggle 12-column Swiss Grid coordinate overlay">[X-RAY]</button>
-        <button id="btnAudio" type="button" className="inst-btn" aria-pressed="false" title="Toggle Web Audio precision signal synthesis">[AUDIO: OFF]</button>
-        <div className="flex items-center border-l border-[#D4D4D0] pl-1 sm:pl-2 ml-0.5" role="group" aria-label="Language selector">
-          <button type="button" className="inst-btn lang-btn is-active" data-lang="ko">[KO]</button>
-          <span className="text-[#D4D4D0] text-[10px] select-none">|</span>
-          <button type="button" className="inst-btn lang-btn" data-lang="ja">JA</button>
-          <span className="text-[#D4D4D0] text-[10px] select-none">|</span>
-          <button type="button" className="inst-btn lang-btn" data-lang="en">EN</button>
-        </div>
-      </div>
-    </>
-  );
-}
+import { InstrumentSurface } from "../../components/layout/InstrumentSurface";
+import { startSpecInstruments } from "./specInstruments";
+import "./specSurface.css";
+import "./specUtilities.css";
 
 function SignalStage() {
   return (
@@ -478,7 +409,7 @@ function TechnicalArchive() {
 
 function SpecificationFooter() {
   return (
-    <footer className="grid-cell col-span-full px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px]" role="contentinfo">
+    <div className="grid-cell col-span-full px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px]">
       <div className="telemetry text-[#6E6E6B]">
         {"37.5665° N, 126.9780° E "}
         <span className="text-[#D4D4D0]">//</span>
@@ -491,21 +422,20 @@ function SpecificationFooter() {
         <a href="#phase-lab" className="inst-btn no-underline">[03 LAB]</a>
         <a href="#phase-archive" className="inst-btn no-underline">[04 ARCHIVE]</a>
       </nav>
-    </footer>
+    </div>
   );
 }
 
 export default function SpecModule() {
   return (
-    <>
-      <XRayGrid />
+    <InstrumentSurface className="spec-surface" start={startSpecInstruments}>
       <SignalStage />
       <BeatAndTelemetryRail />
       <DesignPrinciples />
       <VerificationLab />
       <TechnicalArchive />
       <SpecificationFooter />
-    </>
+    </InstrumentSurface>
   );
 }
 

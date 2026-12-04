@@ -1301,13 +1301,6 @@ export function startTransitInstruments(root: HTMLDivElement) {
     const dict = I18N[lang];
     const line = LINES[state.activeLine];
 
-    all(".lang-btn").forEach((b) => {
-      const c = (b.getAttribute("data-lang") ?? "");
-      const act = c === lang;
-      b.classList.toggle("is-active", act);
-      b.textContent = act ? `[${c.toUpperCase()}]` : c.toUpperCase();
-    });
-
     element("mapPanelTitle").textContent = dict.panels.map;
     element("elevPanelTitle").textContent = dict.panels.elev;
     element("schedPanelTitle").textContent = dict.panels.sched;
@@ -1335,13 +1328,9 @@ export function startTransitInstruments(root: HTMLDivElement) {
     renderTimetableFilterStrip();
   }
 
-  // Wire top bar events
+  // Wire route and simulation controls.
   all(".line-btn").forEach((b) => {
     b.addEventListener("click", () => switchLine(b.dataset.line as RouteId));
-  });
-
-  all(".lang-btn").forEach((b) => {
-    b.addEventListener("click", () => useTelemetryStore.getState().setLang(b.dataset.lang as LangCode));
   });
 
   const btnPause = element("btnPause");

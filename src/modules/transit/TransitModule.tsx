@@ -1,10 +1,10 @@
-export function RailwayToolbar() {
+import { InstrumentSurface } from "../../components/layout/InstrumentSurface";
+import { startTransitInstruments } from "./transitInstruments";
+import "./transitSurface.css";
+
+function RailwayToolbar() {
   return (
-    <>
-      <div className="bar-group">
-        <span className="status-sq status-sq--pulse" aria-hidden="true" />
-        <span className="telemetry" style={{"fontSize":"11.5px","fontWeight":"500","color":"var(--ink-primary)","marginLeft":"2px"}}>TRANSIT.SYS</span>
-      </div>
+    <div className="transit-toolbar">
       <nav className="bar-group" aria-label="Railway line selector">
         <button type="button" className="inst-btn line-btn is-active" data-line="hakone">[01: HAKONE]</button>
         <button type="button" className="inst-btn line-btn" data-line="enoden">02: ENODEN</button>
@@ -19,20 +19,13 @@ export function RailwayToolbar() {
         <button type="button" className="inst-btn speed-btn is-active" data-speed="10">[10X]</button>
         <button type="button" className="inst-btn speed-btn" data-speed="60">60X</button>
       </div>
-      <div className="bar-group" role="group" aria-label="Language switcher">
-        <button type="button" className="inst-btn lang-btn is-active" data-lang="ko">[KO]</button>
-        <span style={{"color":"var(--line-hairline)","fontSize":"10px"}}>|</span>
-        <button type="button" className="inst-btn lang-btn" data-lang="ja">JA</button>
-        <span style={{"color":"var(--line-hairline)","fontSize":"10px"}}>|</span>
-        <button type="button" className="inst-btn lang-btn" data-lang="en">EN</button>
-      </div>
-    </>
+    </div>
   );
 }
 
 function TopographicAndElevationPanels() {
   return (
-    <main className="left-stage">
+    <div className="left-stage">
       <section className="module-panel" aria-label="Topographic Route Map">
         <div className="panel-header">
           <div className="bar-group" style={{"gap":"8px"}}>
@@ -137,7 +130,7 @@ function TopographicAndElevationPanels() {
           </svg>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -239,21 +232,22 @@ function ScheduleAndInstrumentPanels() {
 
 function TransitFooter() {
   return (
-    <footer className="sys-footer" role="contentinfo">
+    <div className="sys-footer">
       <div id="footerLeft" className="telemetry" style={{"color":"var(--ink-secondary)"}}>35.2333° N, 139.1039° E // HAKONE, KANAGAWA</div>
       <div id="footerCenter" className="telemetry hide-sm" style={{"color":"var(--ink-muted)"}}>1435MM GAUGE · DC 750V · MAX 80‰ · 3 Z-SWITCHBACKS</div>
       <div className="telemetry" style={{"color":"var(--ink-primary)"}}>TRANSIT.SYS // EDITORIAL TECHNICAL MINIMALISM</div>
-    </footer>
+    </div>
   );
 }
 
 export default function TransitModule() {
   return (
-    <>
+    <InstrumentSurface className="transit-surface" start={startTransitInstruments}>
+      <RailwayToolbar />
       <TopographicAndElevationPanels />
       <ScheduleAndInstrumentPanels />
       <TransitFooter />
-    </>
+    </InstrumentSurface>
   );
 }
 

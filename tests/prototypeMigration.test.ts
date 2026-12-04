@@ -6,9 +6,11 @@ import { createServer } from "vite";
 
 for (const { route, surfaces } of [
   { route: "spec", surfaces: [/<canvas\b[^>]*\bid="midiCanvas"/, /<canvas\b[^>]*\bid="oscCanvas"/] },
+  { route: "signal", surfaces: [/aria-label="E5 step 1"/] },
   { route: "transit", surfaces: [/<svg\b[^>]*\bid="mapSvg"/, /<svg\b[^>]*\bid="elevationSvg"/, /<svg\b[^>]*\bid="diagramSvg"/] },
+  { route: "index", surfaces: [/<h1\b[^>]*>벡터하트 스펙 아카이브<\/h1>/] },
 ]) {
-  test(`/${route} renders its instruments directly in the React document`, async (context) => {
+  test(`/${route} renders its instruments in the shared app shell`, async (context) => {
     const vite = await createServer({
       appType: "custom",
       optimizeDeps: { noDiscovery: true, include: [] },
@@ -31,9 +33,14 @@ for (const { route, surfaces } of [
     await stream.allReady;
     const markup = await new Response(stream).text();
     assert.doesNotMatch(markup, /<iframe\b/i);
-    const navigation = markup.match(/<nav\b[^>]*aria-label="Instrument modules"[^>]*>(.*?)<\/nav>/)?.[1];
-    assert.ok(navigation, "Both routes expose the app shell's module navigation");
-    for (const module of ["spec", "transit"]) {
+    assert.equal(markup.match(/<header\b/g)?.length, 1);
+    const header = markup.match(/<header\b[^>]*>(.*?)<\/header>/)?.[1];
+    assert.ok(header, "The route has the shared app header");
+    assert.equal(markup.match(/<main\b/g)?.length, 1);
+    assert.equal(markup.match(/<footer\b/g)?.length, 1);
+    const navigation = header.match(/<nav\b[^>]*aria-label="Modules"[^>]*>(.*?)<\/nav>/)?.[1];
+    assert.ok(navigation, "The shared header contains module navigation");
+    for (const module of ["spec", "signal", "transit", "index"]) {
       const link = navigation.match(new RegExp(`<a\\b[^>]*href="#/${module}"[^>]*>`))?.[0];
       assert.ok(link, `Navigation links to /${module}`);
       assert.equal(link.includes('aria-current="page"'), module === route);

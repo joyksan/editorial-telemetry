@@ -52,10 +52,10 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   },
 
   setActiveModule: (activeModule, phaseLabel) => {
-    set({
+    set((state) => ({
       activeModule,
-      phaseLabel: phaseLabel ?? DEFAULT_PHASE[activeModule],
-    });
+      phaseLabel: phaseLabel ?? (state.activeModule === activeModule ? state.phaseLabel : DEFAULT_PHASE[activeModule]),
+    }));
     if (typeof window !== "undefined") {
       const hash = hashForModule(activeModule);
       if (window.location.hash !== hash) window.history.pushState(null, "", hash);
