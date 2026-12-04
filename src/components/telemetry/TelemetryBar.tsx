@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { hashForModule, MODULE_LABELS, type ModuleId } from "../../moduleNavigation";
+import { hashForWorkspace } from "../../modules/sys05/sys05Navigation";
 import { CommandPaletteTrigger } from "../navigation/CommandPalette";
 import { useTelemetryStore, type LangCode } from "../../stores/useTelemetryStore";
 
@@ -25,12 +26,12 @@ export function TelemetryBar() {
   return (
     <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-1.5 text-xs sm:px-4">
       {/* 좌측: 시그널 상태 도트 + 모듈 네비게이션 */}
-      <nav aria-label="Modules" className="flex items-center gap-x-1 sm:gap-x-4">
+      <nav aria-label="Modules" className="flex max-w-full items-center gap-x-1 sm:gap-x-4">
         <span className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-tight">
           <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-signal" />
           <span className="hidden sm:inline">ARCHIVE.SYS</span>
         </span>
-        <div className="flex items-center gap-x-0.5 sm:gap-x-2">
+        <div className="flex flex-wrap items-center gap-x-0.5 sm:gap-x-2">
           {MODULES.map((id) => {
             const active = activeModule === id;
             const label = MODULE_LABELS[id];
@@ -57,6 +58,12 @@ export function TelemetryBar() {
               </a>
             );
           })}
+          <a
+            href={hashForWorkspace("index")}
+            className="telemetry-num inline-flex min-h-7 items-center whitespace-nowrap px-0.5 text-[11px] text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal sm:px-1"
+          >
+            SYS.05
+          </a>
         </div>
       </nav>
 

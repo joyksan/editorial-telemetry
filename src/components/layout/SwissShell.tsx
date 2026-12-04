@@ -3,6 +3,7 @@ import type { ModuleId } from "../../moduleNavigation";
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
 import "../../styles/tokens.css";
 import { TelemetryBar } from "../telemetry/TelemetryBar";
+import { AppFrame } from "./AppFrame";
 
 interface SwissShellProps {
   activeModule: ModuleId;
@@ -33,9 +34,9 @@ export function SwissShell({ activeModule, children }: SwissShellProps) {
   return (
     <div className="min-h-screen w-full bg-canvas text-ink-primary">
       {/* 1px 헤어라인을 gap-px로 생성하는 12컬럼 스위스 셸 */}
-      <div
+      <AppFrame
         data-module={activeModule}
-        className="relative mx-auto grid min-h-screen max-w-[1440px] grid-cols-12 grid-rows-[auto_minmax(0,1fr)_auto] gap-px border-x border-hairline bg-hairline min-[1025px]:data-[module=transit]:h-dvh min-[1025px]:data-[module=transit]:min-h-[720px]"
+        className="grid min-h-screen grid-cols-12 grid-rows-[auto_minmax(0,1fr)_auto] gap-px bg-hairline min-[1025px]:data-[module=transit]:h-dvh min-[1025px]:data-[module=transit]:min-h-[720px]"
       >
         {/* 상단 고정 뷰파인더 바 */}
         <header className="sticky top-0 z-30 col-span-12 bg-canvas">
@@ -72,7 +73,7 @@ export function SwissShell({ activeModule, children }: SwissShellProps) {
             ))}
           </div>
         )}
-      </div>
+      </AppFrame>
     </div>
   );
 }

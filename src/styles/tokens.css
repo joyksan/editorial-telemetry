@@ -1,4 +1,15 @@
-@import "tailwindcss" source("../");
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@source "../";
+@source not "../modules/sys05";
+
+/* SYS.05 uses the original Tailwind 3 utility cascade. */
+@layer utilities {
+  :where(body:not(:has(.sys05-surface))) {
+    @tailwind utilities;
+  }
+}
 
 @theme {
   /* 1. Palette: Paper Canvas, Charcoal Ink & Single Signal Blue */
