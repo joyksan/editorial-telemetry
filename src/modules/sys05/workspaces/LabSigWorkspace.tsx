@@ -1,15 +1,14 @@
 import { LabViewfinder } from "./LabViewfinder";
+import { WorkspaceTitle } from "./WorkspaceTitle";
 import { workspaceNumber } from "../sys05Navigation";
 
 export function LabSigWorkspace() {
   return (
     <section id="ws-labsig" className="swiss-grid workspace-view" data-copy-attrs="" aria-label="Audio Synth Lab and Direct Comms">
+      <WorkspaceTitle id="labsigHeading">[ {workspaceNumber("labsig")} / 16×6 WEBAUDIO SYNTH SEQUENCER ]</WorkspaceTitle>
       <section className="grid-cell span-12 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-faint)] pb-3">
-          <div>
-            <span className="spec-label" id="labsigHeading" lang="en">[ {workspaceNumber("labsig")} / 16×6 WEBAUDIO SYNTH SEQUENCER ]</span>
-            <div className="text-[12px] text-[var(--ink-secondary)] mt-0.5" data-copy="">Zero-sample Web Audio API synthesizer with LPF, feedback delay, and real-time 1px analyser.</div>
-          </div>
+          <p className="text-[12px] text-[var(--ink-secondary)] m-0" data-copy="">Zero-sample Web Audio API synthesizer with LPF, feedback delay, and real-time 1px analyser.</p>
           <div className="flex flex-wrap items-center gap-2 telemetry text-[10.5px]">
             <button type="button" id="labPlayBtn" className="wire-btn is-signal py-1 px-3">[ ▶ PLAY ]</button>
             <label className="flex items-center gap-1.5 text-[var(--ink-secondary)]">BPM <input type="range" id="labBpmSlider" className="swiss-slider w-[62px]" min="90" max="180" defaultValue="162" /><span id="labBpmVal" className="text-[var(--ink-primary)] w-[22px]">162</span></label>

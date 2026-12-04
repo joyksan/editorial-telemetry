@@ -1,9 +1,11 @@
+import { WorkspaceTitle } from "./WorkspaceTitle";
+
 export function GeoMapWorkspace() {
   return (
     <section id="ws-geomap" className="swiss-grid workspace-view" data-copy-attrs="" aria-label="Korea and Japan Vector Cartography">
+      <WorkspaceTitle id="geoHeading">[ 02 / GEO_MAP ]</WorkspaceTitle>
       <div className="grid-cell span-12 px-4 py-2 flex flex-wrap items-center justify-between gap-2 telemetry text-[10.5px]">
         <div className="flex flex-wrap items-center gap-1" id="geoLayerBar">
-          <span className="spec-label text-[var(--ink-muted)] mr-1" id="geoHeading" lang="en">[ 02 / GEO_MAP ]</span>
           <button type="button" className="sys-btn is-active" data-glayer="contours" data-copy-attrs="" title="CONTOURS" lang="en">[x] CONTOURS</button>
           <button type="button" className="sys-btn is-active" data-glayer="graticule" data-copy-attrs="" title="GRATICULE" lang="en">[x] GRATICULE</button>
           <button type="button" className="sys-btn is-active" data-glayer="cables" data-copy-attrs="" title="CABLES" lang="en">[x] CABLES</button>
