@@ -20,11 +20,21 @@ test("the domain entry renders the SYS.05 shell and shared workspace navigation"
   assert.equal(markup.match(/<footer\b/g)?.length, 1);
   const header = markup.match(/<header\b[^>]*>(.*?)<\/header>/)?.[1];
   assert.ok(header);
-  const navigation = header.match(/<nav\b[^>]*aria-label="Workspaces"[^>]*>(.*?)<\/nav>/)?.[1];
-  assert.ok(navigation);
-  assert.equal(navigation.match(/data-ws=/g)?.length, 9);
-  assert.match(header, /id="brandHomeBtn" aria-current="page"/);
-  assert.match(navigation, /data-ws="transit"[^>]*><span class="spec-label" lang="en">03 TRANSIT/);
+  const navigations = [...header.matchAll(/<nav\b[^>]*>(.*?)<\/nav>/g)].map((match) => match[1]);
+  assert.equal(navigations.length, 2);
+  for (const navigation of navigations) {
+    const links = [...navigation.matchAll(/data-ws="([^"]+)" href="([^"]+)"/g)];
+    assert.deepEqual(links.map((link) => link[1]).sort(), [
+      "geomap", "index", "labsig", "matrix", "research", "timeline", "transit", "typespec", "uikit",
+    ]);
+    assert.ok(links.every((link) => link[2] === `#/sys05/${link[1]}`));
+    assert.match(navigation, /data-ws="transit"[^>]*><span[^>]*lang="en">03 TRANSIT/);
+  }
+  assert.match(header, /id="brandHomeBtn" href="#\/sys05" aria-current="page"/);
+  for (const panel of ["labs", "spec", "hud", "language", "menu"]) {
+    assert.match(header, new RegExp(`aria-expanded="false" aria-controls="sys05-sheet-${panel}"`));
+    assert.match(header, new RegExp(`id="sys05-sheet-${panel}"[^>]* hidden`));
+  }
   assert.match(markup, /<section\b[^>]*id="ws-home"[^>]*is-active.*data-scene="paper"/);
   assert.match(markup, /href="#\/sys05\/index" lang="en">01 INDEX/);
   assert.equal(markup.match(/data-scene="paper"/g)?.length, 1);

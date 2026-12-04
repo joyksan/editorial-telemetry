@@ -83,45 +83,38 @@ function DuskCorridor() {
 }
 
 function LunarPlate() {
-  const clipId = useId();
+  const shadeId = useId();
   const [cx, cy] = lunarArt.center;
+  const r = lunarArt.radius;
+  const tilt = `rotate(${lunarArt.tilt} ${cx} ${cy})`;
 
   return (
     <>
-      <defs>
-        <clipPath id={clipId}><circle cx={cx} cy={cy} r={lunarArt.radius} /></clipPath>
-      </defs>
-      <g fill="none" stroke="var(--vf-rule)" strokeWidth=".75">
-        <ellipse cx={cx} cy={cy} rx="202" ry="83" transform={`rotate(-16 ${cx} ${cy})`} />
-        <ellipse cx={cx} cy={cy} rx="220" ry="98" transform={`rotate(-16 ${cx} ${cy})`} strokeDasharray="1 5" />
-        <path d="M65 184H570m-239-153v309" strokeDasharray="3 6" />
-        <path d="M68 178v12m482-12v12m-225-150h12m-12 288h12M448 90l40-40h47M221 282l-38 38h-35" />
+      <g fill="none" stroke="var(--vf-rule)" strokeWidth=".7">
+        <ellipse cx={cx} cy={cy} rx="204" ry="75" transform={tilt} strokeDasharray="4 5" />
+        <ellipse cx={cx} cy={cy} rx="225" ry="91" transform={tilt} strokeDasharray="1 5" />
+        <path d="M57 190H565M331 35v310M58 128v125m0-125h10m-10 31h6m-6 62h6m-6 32h10M95 319h458" strokeDasharray="3 5" />
+        <path d="M105 314v10m45-8v6m45-6v6m45-8v10m45-8v6m45-6v6m45-8v10m45-8v6m45-6v6m45-8v10" />
+        <path d="M490 87h57v40m0 115v36h-38M136 80H91v41m0 129v35h45" />
       </g>
-      <g fill="var(--vf-ink)">
-        {lunarArt.stars.map(({ x, y, intensity }) => (
-          <circle key={x} cx={x} cy={y} r={intensity > .95 ? 1.06 : .49} opacity={.14 + intensity * .3} />
-        ))}
+      <g transform={tilt}>
+        <defs>
+          <clipPath id={shadeId}><path d={lunarArt.shade} /></clipPath>
+        </defs>
+        <circle cx={cx} cy={cy} r={r} fill="var(--vf-paper)" />
+        <path d={lunarArt.grid} fill="none" stroke="var(--vf-rule)" strokeWidth=".65" />
+        <path d={lunarArt.contours} fill="none" stroke="var(--vf-secondary)" strokeWidth=".7" opacity=".55" />
+        <path d={lunarArt.hatching} clipPath={`url(#${shadeId})`} fill="none"
+          stroke="var(--vf-secondary)" strokeWidth=".55" opacity=".46" />
+        <path d={lunarArt.terminator} fill="none" stroke="var(--signal-accent)" strokeWidth="1.1" />
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--vf-ink)" strokeWidth="1.05" />
+        <path d={lunarArt.ticks} fill="none" stroke="var(--vf-secondary)" strokeWidth=".65" opacity=".7" />
+        <path d="M331 52v16m-4-8h8m-4 258v9m-4-4h8" fill="none" stroke="var(--vf-secondary)" strokeWidth=".85" />
       </g>
-      <circle cx={cx} cy={cy} r={lunarArt.radius} fill="var(--vf-plane)" />
-      <g clipPath={`url(#${clipId})`}>
-        <path d={lunarArt.illuminated} fill="#c4c6bd" />
-        {lunarArt.maria.map((outline) => <path key={outline} d={outline} fill="#777d78" opacity=".22" />)}
-        <path d={lunarArt.terminator} fill="none" stroke="#8e938c" strokeWidth="3" opacity=".45" />
-        {lunarArt.stipple.map((dots, index) => (
-          <path key={dots} d={dots} fill="none" stroke={index === 2 ? "#f4f3e8" : "#525956"}
-            strokeLinecap="round" strokeWidth=".61" opacity={index === 0 ? ".67" : ".48"} />
-        ))}
-        {lunarArt.craters.map(({ cx: x, cy: y, depth, radius, slope, light }) => (
-          <g key={x} transform={`translate(${x} ${y}) rotate(${slope})`} opacity={light > 0 ? ".35" : ".2"}>
-            <ellipse rx={radius} ry={depth} fill={light > 0 ? "#8d948e" : "#23282d"}
-              stroke={light > 0 ? "#707771" : "#777f85"} strokeWidth=".55" />
-            <path d={`M${-radius} 0A${radius} ${depth} 0 0 1 ${radius} 0`}
-              fill="none" stroke={light > 0 ? "#f3f2e2" : "#929a9b"} strokeWidth=".7" />
-          </g>
-        ))}
+      <g transform={tilt}>
+        <circle cx={cx + 204} cy={cy} r="7" fill="none" stroke="var(--vf-rule)" strokeWidth=".7" />
+        <rect x={cx + 202.5} y={cy - 1.5} width="3" height="3" fill="var(--signal-accent)" />
       </g>
-      <circle cx={cx} cy={cy} r={lunarArt.radius} fill="none" stroke="var(--vf-secondary)" strokeWidth=".83" />
-      <path d="M321 62h20m-10-4v8m-117 118h-8m246 0h-8m-123 122h20m-10-4v8" fill="none" stroke="var(--vf-secondary)" strokeWidth=".72" />
     </>
   );
 }

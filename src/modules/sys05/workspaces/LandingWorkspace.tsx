@@ -48,6 +48,7 @@ export function LandingWorkspace() {
           scene={scene}
           lang={lang}
           {...readout}
+          exposureExtra={<span lang="en">KST <time id="kstClock">--:--:--</time></span>}
           sceneSelector={
             <div className="landing-scenes telemetry" role="group" aria-label={translateSys05(lang, "Viewfinder scene")} lang="en">
               {SCENES.map((mode) => (
@@ -65,7 +66,7 @@ export function LandingWorkspace() {
           }
           heading={
             <>
-              <span className="viewfinder__track telemetry-num" lang="en">EDITORIAL TECHNICAL MINIMALISM</span>
+              <span className="viewfinder__track telemetry-num" lang="en">DESIGN ENGINEERING PORTFOLIO</span>
               <h1 id="landingTitle">
                 <span className="landing-title-line"><span>{text.title[0]}</span></span>{" "}
                 <span className="landing-title-line"><span>{text.title[1]}</span></span>

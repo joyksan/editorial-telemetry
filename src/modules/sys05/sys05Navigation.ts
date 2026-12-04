@@ -17,6 +17,18 @@ const WORKSPACE_NAMES: Record<Sys05Workspace, string> = {
   uikit: "UI_KIT",
 };
 
+export const WORKSPACE_DESCRIPTIONS: Record<Sys05Workspace, string> = {
+  index: "162 BPM Score & 8-Project Spec Sheet",
+  geomap: "Korea–Japan Vector Cartography",
+  transit: "Railway Simulation & Line Specifications",
+  matrix: "Architecture Bus & Token Studio",
+  labsig: "16×6 WebAudio Synth & Comms",
+  timeline: "2023–2026 Gantt Release Ledger",
+  typespec: "Multilingual Type & SVG Cover",
+  research: "JP Web · Swiss Grid · ETM Manifesto",
+  uikit: "Precision Controls & Kinetic Motion Lab",
+};
+
 const ARCHIVE_ROUTES: Readonly<Record<string, Sys05Workspace>> = {
   "#/spec": "research",
   "#/signal": "labsig",

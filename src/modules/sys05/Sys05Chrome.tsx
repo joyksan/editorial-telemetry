@@ -1,48 +1,3 @@
-import { WORKSPACES, workspaceLabel } from "./sys05Navigation";
-
-export function Sys05Header() {
-  return (
-    <div className="chrome-sticky">
-      <header className="telemetry-bar" role="banner">
-        {/* Brand & Live Phase */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className="signal-dot signal-pulse" aria-hidden="true"></span>
-          <button type="button" id="brandHomeBtn" aria-current="page" data-copy-attrs="" title="Return to the introduction" className="sys-btn telemetry text-[11.5px] font-medium tracking-[0.05em] text-[var(--ink-primary)] p-0 hover:bg-transparent">
-            BMUKNA // SYS.05
-          </button>
-          <span className="hide-md telemetry text-[10px] text-[var(--ink-muted)]" id="phaseIndicator" lang="en">INTRO</span>
-        </div>
-
-        <nav className="workspace-nav" data-copy-attrs="" aria-label="Workspaces" id="workspaceNav">
-          {WORKSPACES.map((workspace) => (
-            <button key={workspace} type="button" className="ws-tab" data-ws={workspace}>
-              <span className="spec-label" lang="en">{workspaceLabel(workspace)}</span>
-            </button>
-          ))}
-        </nav>
-
-        {/* HUD Telemetry & Controls */}
-        <div className="flex items-center gap-1 telemetry text-[10.5px] shrink-0">
-          <span className="hide-md text-[var(--ink-secondary)]" id="kstClock">00:00:00.0</span>
-          <span className="hide-md text-[var(--line-hairline)]">|</span>
-          <button type="button" id="sfxToggleBtn" className="sys-btn hide-md" data-copy-attrs="" title="Mechanical SFX (M)">[SFX]</button>
-          <button type="button" id="xhairToggleBtn" className="sys-btn hide-md" data-copy-attrs="" title="1px Cursor Crosshair (C)">[XHAIR]</button>
-          <button type="button" id="gridOverlayBtn" className="sys-btn hide-md" data-copy-attrs="" title="12-Col Swiss Grid (G)">[GRID]</button>
-          <button type="button" id="themeCycleBtn" className="sys-btn is-active" data-copy-attrs="" title="Cycle Theme (T)">
-            <span className="brk">[</span><span id="themeLabel">PAPER</span><span className="brk">]</span>
-          </button>
-          <div className="flex items-center" id="langSwitcher" role="group" data-copy-attrs="" aria-label="Language">
-            <button type="button" className="sys-btn is-active" data-lang="ko" lang="ko" aria-label="한국어" aria-pressed="true"><span className="brk">[</span>KO<span className="brk">]</span></button>
-            <button type="button" className="sys-btn" data-lang="ja" lang="ja" aria-label="日本語" aria-pressed="false">JA</button>
-            <button type="button" className="sys-btn" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
-          </div>
-          <button type="button" id="cmdOpenBtn" className="wire-btn telemetry text-[10px] py-0.5 px-2" data-copy-attrs="" title="Command Palette (⌘K)">[⌘K]</button>
-        </div>
-      </header>
-    </div>
-  );
-}
-
 export function Sys05Footer() {
   return (
     <>
@@ -64,7 +19,6 @@ export function Sys05Footer() {
           <a href="https://x.com/bmukna?s=11&amp;t=whwe7JtQq8pyQFygA9I2qA" target="_blank" rel="noopener noreferrer" className="sys-btn p-0">X (@BMUKNA) ↗</a>
           <button type="button" className="sys-btn p-0 text-[var(--ink-primary)]" data-copy-email="">JOYKSAN@GMAIL.COM</button>
           <a href="mailto:joyksan@gmail.com" className="sys-btn p-0" data-copy="">MAILTO ↗</a>
-          <button type="button" id="footerCmdBtn" className="sys-btn p-0 text-[var(--signal-accent)]">[⌘K]</button>
         </div>
       </footer>
     </>

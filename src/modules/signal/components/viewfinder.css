@@ -1,14 +1,15 @@
 .viewfinder {
   --vf-paper: var(--bg-canvas);
-  --vf-plane: #e9eae6;
-  --vf-field: #f0f0ec;
+  --vf-plane: var(--bg-surface);
+  --vf-field: var(--vf-paper);
   --vf-ink: var(--ink-primary);
-  --vf-secondary: #575b59;
-  --vf-rule: #bdbfba;
-  --vf-sky-rule: #b2b5ae;
-  --vf-ridge-1: #dbddd7;
-  --vf-ridge-2: #d2d6d0;
-  --vf-ridge-3: #e0e1dc;
+  --vf-secondary: var(--ink-secondary);
+  --vf-rule: color-mix(in srgb, var(--vf-ink) 25%, var(--vf-paper));
+  --vf-sky-rule: var(--vf-rule);
+  --vf-ridge-1: color-mix(in srgb, var(--vf-ink) 8%, var(--vf-paper));
+  --vf-ridge-2: color-mix(in srgb, var(--vf-ink) 13%, var(--vf-paper));
+  --vf-ridge-3: color-mix(in srgb, var(--vf-ink) 5%, var(--vf-paper));
+  --vf-hover: color-mix(in srgb, var(--vf-ink) 6%, var(--vf-paper));
 
   position: relative;
   isolation: isolate;
@@ -27,16 +28,11 @@
 }
 
 .viewfinder[data-scene="dusk"] {
-  --vf-paper: #e9e9e4;
-  --vf-rule: #afb4ad;
+  --vf-paper: color-mix(in srgb, var(--ink-primary) 4%, var(--bg-canvas));
 }
 
 .viewfinder[data-scene="lunar"] {
-  --vf-paper: #1b1e22;
-  --vf-plane: #30363a;
-  --vf-ink: #e9ebe4;
-  --vf-secondary: #b3b9ba;
-  --vf-rule: #555c64;
+  --vf-paper: color-mix(in srgb, var(--bg-canvas) 75%, var(--bg-surface));
 }
 
 .viewfinder:focus-visible {

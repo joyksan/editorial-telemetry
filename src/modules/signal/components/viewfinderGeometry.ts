@@ -132,88 +132,99 @@ export const duskArt = {
   })),
 };
 
-const MOON_CENTER: Point = [331, 184];
+const MOON_CENTER: Point = [331, 190];
 const MOON_RADIUS = 112;
-const LIGHT_ANGLE = -2.56;
-const LIGHT_DEPTH = 0.31;
+const DEG = Math.PI / 180;
+const AXIAL_TILT = -22;
+const PHASE_ANGLE = 116;
 
-function moonProjection(x: number, y: number): Point {
-  return [MOON_CENTER[0] + x * MOON_RADIUS, MOON_CENTER[1] + y * MOON_RADIUS];
+function spherePoint(latitude: number, longitude: number): SpatialPoint {
+  const lat = latitude * DEG;
+  const lon = longitude * DEG;
+  return [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
 }
 
-function lunarSection(t: number, limb: boolean): Point {
-  const y = t * 2 - 1;
-  const width = Math.sqrt(1 - y * y) * (limb ? 1 : -LIGHT_DEPTH);
-  return moonProjection(
-    width * Math.cos(LIGHT_ANGLE) - y * Math.sin(LIGHT_ANGLE),
-    width * Math.sin(LIGHT_ANGLE) + y * Math.cos(LIGHT_ANGLE),
-  );
+function moonProjection([x, y, z]: SpatialPoint): SpatialPoint {
+  const pitch = 11 * DEG;
+  const yaw = 8 * DEG;
+  const across = x * Math.cos(yaw) + z * Math.sin(yaw);
+  const depth = z * Math.cos(yaw) - x * Math.sin(yaw);
+  const up = y * Math.cos(pitch) + depth * Math.sin(pitch);
+  return [
+    MOON_CENTER[0] + across * MOON_RADIUS,
+    MOON_CENTER[1] - up * MOON_RADIUS,
+    depth * Math.cos(pitch) - y * Math.sin(pitch),
+  ];
 }
 
-function litAt(x: number, y: number) {
-  const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
-  return (x * Math.cos(LIGHT_ANGLE) + y * Math.sin(LIGHT_ANGLE)) * Math.sqrt(1 - LIGHT_DEPTH ** 2) + z * LIGHT_DEPTH;
+function visibleLunarPath(points: SpatialPoint[]) {
+  let previousVisible = false;
+  return points.map((point) => {
+    const [x, y, z] = moonProjection(point);
+    const visible = z >= 0;
+    const command = visible ? `${previousVisible ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}` : "";
+    previousVisible = visible;
+    return command;
+  }).join("");
 }
 
-function seededRandom(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
+const gridAngles = [-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75];
+
+const lunarGrid = [
+  ...gridAngles.map((lon) => visibleLunarPath(sample(48, (t) => spherePoint(-90 + t * 180, lon)))),
+  ...gridAngles.map((lat) => visibleLunarPath(sample(96, (t) => spherePoint(lat, -180 + t * 360)))),
+].join("");
+
+// Illustrative fields traced on the sphere with local east and north vectors.
+function lunarContour(lat: number, lon: number, span: number, aspect: number, seed: number) {
+  const center = spherePoint(lat, lon);
+  const east = [Math.cos(lon * DEG), 0, -Math.sin(lon * DEG)];
+  const north = [-Math.sin(lat * DEG) * Math.sin(lon * DEG), Math.cos(lat * DEG), -Math.sin(lat * DEG) * Math.cos(lon * DEG)];
+  return visibleLunarPath(sample(56, (t) => {
+    const angle = t * TAU;
+    const x = Math.cos(angle) * span * (1 + 0.11 * Math.sin(angle * 3 + seed));
+    const y = Math.sin(angle) * span * aspect * (1 + 0.09 * Math.cos(angle * 5 + seed));
+    const [sx, sy, sz] = center;
+    const length = Math.hypot(1, x, y);
+    return [
+      (sx + x * east[0] + y * north[0]) / length,
+      (sy + y * north[1]) / length,
+      (sz + x * east[2] + y * north[2]) / length,
+    ];
+  }));
 }
 
-const random = seededRandom(58);
-const stipple: [string[], string[], string[]] = [[], [], []];
-for (let index = 0; index < 4600; index++) {
-  const angle = random() * TAU;
-  const radius = Math.sqrt(random()) * 0.993;
-  const x = Math.cos(angle) * radius;
-  const y = Math.sin(angle) * radius;
-  const light = litAt(x, y);
-  const mare = Math.sin(x * 11 + y * 4) + Math.sin(x * 18 - y * 16) * 0.5 + Math.cos(y * 16) * 0.6;
-  if (light <= 0 || random() > 0.42 + 0.18 * mare - light * 0.23) continue;
-  const [px, py] = moonProjection(x, y);
-  stipple[light < 0.17 ? 0 : mare > 0.16 ? 1 : 2].push(`M${px.toFixed(1)} ${py.toFixed(1)}h.3`);
+const lunarContours = [
+  [25, -30, .29, .74, .3],
+  [8, 29, .20, 1.2, 2.6],
+  [-21, -19, .17, .91, 4.9],
+  [-32, 37, .18, .73, 6.1],
+].map(([lat, lon, span, aspect, seed]) => [1, .76, .51]
+  .map((level) => lunarContour(lat, lon, span * level, aspect, seed)).join("")).join("");
+
+const [moonX, moonY] = MOON_CENTER;
+const northLimb = `${moonX} ${moonY - MOON_RADIUS}`;
+const southLimb = `${moonX} ${moonY + MOON_RADIUS}`;
+const phaseWidth = Math.abs(Math.cos(PHASE_ANGLE * DEG)) * MOON_RADIUS;
+
+function limbTick(index: number) {
+  const angle = index * 5 * DEG;
+  const major = index % 6 === 0;
+  const vector = (r: number): Point => [moonX + r * Math.cos(angle), moonY + r * Math.sin(angle)];
+  return path([vector(MOON_RADIUS + 5), vector(MOON_RADIUS + (major ? 12 : 8))]);
 }
-
-const craters = Array.from({ length: 58 }, (_, index) => {
-  const angle = random() * TAU;
-  const distance = Math.sqrt(random()) * 0.91;
-  const x = Math.cos(angle) * distance;
-  const y = Math.sin(angle) * distance;
-  const radius = 2.1 + random() ** 2 * (index % 7 === 0 ? 21 : 10);
-  const [cx, cy] = moonProjection(x, y);
-  return {
-    cx, cy, radius, depth: radius * Math.sqrt(1 - distance ** 2),
-    slope: angle * 180 / Math.PI + 90, light: litAt(x, y),
-  };
-});
-
-const maria = [
-  [-0.42, -0.25, 0.28, 0.24], [-0.18, -0.45, 0.28, 0.23], [-0.48, 0.16, 0.24, 0.29],
-  [0.14, -0.14, 0.23, 0.18], [0.31, 0.17, 0.21, 0.17],
-].map(([x, y, rx, ry], index) => path(sample(48, (t) => {
-  const angle = t * TAU;
-  const irregularity = 0.9 + Math.sin(angle * 3 + index) * 0.11 + Math.cos(angle * 7 + index) * 0.06;
-  return moonProjection(x + rx * Math.cos(angle) * irregularity, y + ry * Math.sin(angle) * irregularity);
-}), true));
-
-const stars = Array.from({ length: 108 }, () => ({
-  x: 24 + random() * 552,
-  y: 17 + random() * 361,
-  intensity: random(),
-})).filter(({ x, y }) => Math.hypot(x - MOON_CENTER[0], y - MOON_CENTER[1]) > 119);
 
 export const lunarArt = {
   center: MOON_CENTER,
   radius: MOON_RADIUS,
-  illuminated: path([
-    ...sample(70, (t) => lunarSection(t, false)),
-    ...sample(70, (t) => lunarSection(1 - t, true)),
-  ], true),
-  terminator: path(sample(70, (t) => lunarSection(t, false))),
-  maria,
-  stipple: stipple.map((points) => points.join("")),
-  craters,
-  stars,
+  tilt: AXIAL_TILT,
+  grid: lunarGrid,
+  contours: lunarContours,
+  shade: `M${northLimb}A${MOON_RADIUS} ${MOON_RADIUS} 0 0 1 ${southLimb}A${phaseWidth} ${MOON_RADIUS} 0 0 0 ${northLimb}Z`,
+  terminator: `M${southLimb}A${phaseWidth} ${MOON_RADIUS} 0 0 0 ${northLimb}`,
+  hatching: Array.from({ length: 75 }, (_, index) => {
+    const x = moonX - MOON_RADIUS * 3 + index * 6.2;
+    return path([[x, moonY + MOON_RADIUS], [x + MOON_RADIUS * 2, moonY - MOON_RADIUS]]);
+  }).join(""),
+  ticks: Array.from({ length: 72 }, (_, index) => limbTick(index)).join(""),
 };

@@ -7,7 +7,8 @@ import {
   SYNTH_PRESETS, THEMES, TIMELINE_ITEMS,
 } from "./sys05Data";
 import { useLabSignal } from "./sys05LabSignal";
-import { hashForWorkspace, WORKSPACES, workspaceFromHash, workspaceLabel, workspaceNumber, type Sys05View, type Sys05Workspace } from "./sys05Navigation";
+import type { HudControl, Sys05HeaderState } from "./Sys05Header";
+import { hashForWorkspace, WORKSPACES, WORKSPACE_DESCRIPTIONS, workspaceFromHash, workspaceLabel, workspaceNumber, type Sys05View, type Sys05Workspace } from "./sys05Navigation";
 
 interface Sys05Elements {
   archBusSvg: SVGSVGElement;
@@ -54,7 +55,11 @@ type GeoPoint = Pick<GeoSample, 'lat' | 'lon'>;
 const GEO_PROFILE = { height: 148, left: 47, right: 17, top: 14, bottom: 25 };
 type CommandItem = { g: string; l: string; search: string; fn: () => void };
 
-export function startSys05(root: HTMLDivElement, setTransitActive: (active: boolean) => void) {
+export function startSys05(
+  root: HTMLDivElement,
+  setTransitActive: (active: boolean) => void,
+  setHeaderState: (state: Sys05HeaderState) => void,
+) {
   const runtime = createInstrumentRuntime(root);
   const { animate, later, listenWindow } = runtime;
   const events = new AbortController();
@@ -373,8 +378,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     state.theme = THEMES.indexOf(theme) >= 0 ? theme : 'paper';
     root.setAttribute('data-theme', state.theme);
     root.removeAttribute('style');
-    const lbl = $('themeLabel');
-    if (lbl) lbl.textContent = state.theme.toUpperCase();
+    publishHeaderState();
     if (state.ws === 'matrix') renderTokens();
     if (state.ws === 'typespec') renderCoverPreview();
     if (!silent) { playFoley('switch'); pushToast(t('THEME') + ' -> ' + state.theme.toUpperCase(), 'INFO'); }
@@ -397,33 +401,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     scrambleText($(id), `[ ${workspaceNumber(workspace)} / ${label} ]`);
   }
 
-  function localizeWorkspaceTooltips() {
-    for (const button of root.querySelectorAll<HTMLElement>('#workspaceNav [data-ws]')) {
-      button.title = workspaceLabel(button.dataset.ws as Sys05Workspace, state.lang);
-    }
-  }
-
-  function renderWorkspaceNav() {
-    const brand = $('brandHomeBtn');
-    if (state.ws === 'home') brand?.setAttribute('aria-current', 'page');
-    else brand?.removeAttribute('aria-current');
-    const nav = $('workspaceNav');
-    for (const btn of nav?.querySelectorAll<HTMLElement>('[data-ws]') ?? []) {
-      const id = btn.dataset.ws as Sys05Workspace;
-      const active = id === state.ws;
-      btn.classList.toggle('is-active', active);
-      if (active) btn.setAttribute('aria-current', 'page');
-      else btn.removeAttribute('aria-current');
-      const label = btn.querySelector('.spec-label');
-      if (label) setBracketedLabel(label, workspaceLabel(id), active);
-      if (active && nav) {
-        const tab = btn.getBoundingClientRect(), bar = nav.getBoundingClientRect();
-        if (tab.left < bar.left) nav.scrollBy({ left: tab.left - bar.left, behavior: 'instant' });
-        else if (tab.right > bar.right) nav.scrollBy({ left: tab.right - bar.right, behavior: 'instant' });
-      }
-    }
-    const phase = $('phaseIndicator');
-    if (phase) phase.textContent = state.ws === 'home' ? 'INTRO' : 'PHASE ' + workspaceNumber(state.ws);
+  function publishHeaderState() {
+    setHeaderState({
+      workspace: state.ws,
+      theme: state.theme,
+      hud: { sfx: state.sfxOn, xhair: state.xhairOn, grid: state.gridOverlay },
+      commandOpen: state.cmdOpen,
+    });
   }
 
   function setBracketedLabel(element: Element, label: string, active: boolean) {
@@ -488,13 +472,6 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     useTelemetryStore.getState().setLang(state.lang);
     localizeStaticCopy(state.lang);
     const dict = I18N[state.lang];
-    root.querySelectorAll('#langSwitcher [data-lang]').forEach(function (btn) {
-      const c = btn.getAttribute('data-lang') ?? '';
-      const active = c === state.lang;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-      setBracketedLabel(btn, c.toUpperCase(), active);
-    });
     const hh = $('heroHeadline'); if (hh) hh.innerHTML = dict.heroHtml;
     const hs = $('heroSubtitle'); if (hs) hs.textContent = dict.heroSub;
     root.querySelectorAll('#ws-index [data-i18n]').forEach(function (el) {
@@ -502,7 +479,6 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       if (k && Object.hasOwn(dict, k)) el.textContent = dict[k as keyof typeof dict];
     });
 
-    localizeWorkspaceTooltips();
     for (const id of Object.keys(controlLabels) as (keyof typeof controlLabels)[]) renderControlCopy(id);
     renderInputValidation();
     syncCommsMailto();
@@ -530,7 +506,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       el.classList.toggle('is-active', el.id === 'ws-' + ws);
     });
     setTransitActive(ws === 'transit');
-    renderWorkspaceNav();
+    publishHeaderState();
 
     // Defer canvas/layout re-measurement by one frame after display:grid becomes visible.
     animate(function () {
@@ -562,15 +538,29 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     if (silent || ws !== state.ws) setWorkspace(ws, silent, true);
   }
 
-  function toggleGridOverlay() {
-    state.gridOverlay = !state.gridOverlay;
-    const ov = $('gridOverlay'); if (ov) ov.classList.toggle('is-on', state.gridOverlay);
-    const btn = $('gridOverlayBtn');
-    if (btn) {
-      btn.classList.toggle('is-active', state.gridOverlay);
-      btn.innerHTML = state.gridOverlay ? '<span class="brk">[</span>GRID:ON<span class="brk">]</span>' : '[GRID]';
+  function toggleHud(control: HudControl) {
+    let enabled: boolean;
+    let label: string;
+    switch (control) {
+      case 'sfx':
+        enabled = state.sfxOn = !state.sfxOn;
+        if (enabled) ensureAudio();
+        label = 'MECHANICAL SFX';
+        break;
+      case 'xhair':
+        enabled = state.xhairOn = !state.xhairOn;
+        $('xhairOverlay')?.classList.toggle('is-on', enabled);
+        label = '1PX CROSSHAIR';
+        break;
+      case 'grid':
+        enabled = state.gridOverlay = !state.gridOverlay;
+        $('gridOverlay')?.classList.toggle('is-on', enabled);
+        label = 'GRID';
+        break;
     }
+    publishHeaderState();
     playFoley('switch');
+    pushToast(t(label) + ' -> ' + t(enabled ? 'ON' : 'OFF'), 'INFO');
   }
 
   /* =======================================================================
@@ -1438,29 +1428,18 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
      14. COMMAND PALETTE (⌘K)
      ======================================================================= */
   function getCmdItems(): CommandItem[] {
-    const descriptions: Record<Sys05Workspace, string> = {
-      index: '162 BPM Score & 8-Project Spec Sheet',
-      geomap: 'Korea–Japan Vector Cartography',
-      transit: 'Railway Simulation & Line Specifications',
-      matrix: 'Architecture Bus & Token Studio',
-      labsig: '16×6 WebAudio Synth & Comms',
-      timeline: '2023–2026 Gantt Release Ledger',
-      typespec: 'Multilingual Type & SVG Cover',
-      research: 'JP Web · Swiss Grid · ETM Manifesto',
-      uikit: 'Precision Controls & Kinetic Motion Lab',
-    };
     const workspaceItems = WORKSPACES.map((ws) => ({
       g: 'WS',
-      l: workspaceLabel(ws) + ' — ' + t(descriptions[ws]),
+      l: workspaceLabel(ws) + ' — ' + t(WORKSPACE_DESCRIPTIONS[ws]),
       search: (['en', 'ko', 'ja'] as const).map((lang) =>
-        workspaceLabel(ws, lang) + ' ' + translateSys05(lang, descriptions[ws]),
+        workspaceLabel(ws, lang) + ' ' + translateSys05(lang, WORKSPACE_DESCRIPTIONS[ws]),
       ).join(' '),
       fn: () => setWorkspace(ws),
     }));
     const actions = [
-      { g: 'HUD', l: 'Toggle Mechanical Foley SFX (M)', fn: function () { const b = $('sfxToggleBtn'); if (b) b.click(); } },
-      { g: 'HUD', l: 'Toggle 1px Cursor Crosshair (C)', fn: function () { const b = $('xhairToggleBtn'); if (b) b.click(); } },
-      { g: 'HUD', l: 'Toggle 12-Col Swiss Grid Overlay (G)', fn: toggleGridOverlay },
+      { g: 'HUD', l: 'Toggle Mechanical Foley SFX (M)', fn: () => toggleHud('sfx') },
+      { g: 'HUD', l: 'Toggle 1px Cursor Crosshair (C)', fn: () => toggleHud('xhair') },
+      { g: 'HUD', l: 'Toggle 12-Col Swiss Grid Overlay (G)', fn: () => toggleHud('grid') },
       { g: 'THEME', l: 'Theme: PAPER (Off-White + Signal Blue)', fn: function () { setTheme('paper'); } },
       { g: 'THEME', l: 'Theme: VERMILION (Warm Paper + Vermilion)', fn: function () { setTheme('vermilion'); } },
       { g: 'THEME', l: 'Theme: OBSIDIAN (Dark Oscilloscope)', fn: function () { setTheme('obsidian'); } },
@@ -1480,17 +1459,26 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     ];
   }
 
+  let commandOpener: HTMLElement | null = null;
+
   function openCmd() {
+    if (state.cmdOpen) return;
+    commandOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     state.cmdOpen = true;
+    publishHeaderState();
     state.cmdSelected = 0;
     const bd = $('cmdBackdrop'); if (bd) bd.classList.add('is-open');
     const inp = $('cmdInput');
-    if (inp) { inp.value = ''; later(function () { inp.focus(); }, 15); }
+    if (inp) { inp.value = ''; later(() => { if (state.cmdOpen) inp.focus(); }, 15); }
     renderCmdList('');
   }
   function closeCmd() {
     state.cmdOpen = false;
+    publishHeaderState();
     const bd = $('cmdBackdrop'); if (bd) bd.classList.remove('is-open');
+    const opener = commandOpener?.getClientRects().length ? commandOpener : $('cmdOpenBtn');
+    opener?.focus({ preventScroll: true });
+    commandOpener = null;
   }
   function renderCmdList(q: string) {
     const qq = q.trim().normalize('NFKC').toLowerCase();
@@ -1506,24 +1494,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   }
 
   /* =======================================================================
-     15. SINGLE SHARED MASTER ANIMATION & CLOCK LOOP (ZERO OVERLAPPING TIMERS)
+     15. SHARED INSTRUMENT ANIMATION LOOP
      ======================================================================= */
-  let lastMs = performance.now(), heroAcc = 0, labAcc = 0, lastClockSec = -1;
+  let lastMs = performance.now(), heroAcc = 0, labAcc = 0;
 
   function masterLoop(now: number) {
     const dt = Math.min(80, Math.max(0, now - lastMs));
     lastMs = now;
-
-    // 1. Live KST Clock (updated ~10Hz)
-    const d = new Date();
-    const tenths = Math.floor(d.getMilliseconds() / 100);
-    if (tenths !== lastClockSec) {
-      lastClockSec = tenths;
-      const clk = $('kstClock');
-      if (clk) {
-        clk.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0') + '.' + tenths;
-      }
-    }
 
     // 2. 01 INDEX 162 BPM MIDI Score & Meters
     if (state.heroRunning && state.ws === 'index') {
@@ -1644,32 +1621,6 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
         signal: events.signal,
       });
     }
-
-    // Top HUD
-    on('brandHomeBtn', 'click', function () { setWorkspace('home'); });
-    on('workspaceNav', 'click', function (e) { const b = closestTarget(e, '[data-ws]'); if (b) setWorkspace(b.getAttribute('data-ws')); });
-    on('themeCycleBtn', 'click', function () { setTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); });
-    on('langSwitcher', 'click', function (e) { const b = closestTarget(e, '[data-lang]'); if (b) setLanguage(b.getAttribute('data-lang')); });
-    on('gridOverlayBtn', 'click', toggleGridOverlay);
-    on('cmdOpenBtn', 'click', openCmd);
-    on('footerCmdBtn', 'click', openCmd);
-
-    on('sfxToggleBtn', 'click', function () {
-      state.sfxOn = !state.sfxOn;
-      this.classList.toggle('is-active', state.sfxOn);
-      this.innerHTML = state.sfxOn ? '<span class="brk">[</span>SFX:ON<span class="brk">]</span>' : '[SFX]';
-      if (state.sfxOn) { ensureAudio(); playFoley('switch'); }
-      pushToast(t('MECHANICAL SFX') + ' -> ' + t(state.sfxOn ? 'ON' : 'OFF'), 'INFO');
-    });
-
-    on('xhairToggleBtn', 'click', function () {
-      state.xhairOn = !state.xhairOn;
-      const ov = $('xhairOverlay'); if (ov) ov.classList.toggle('is-on', state.xhairOn);
-      this.classList.toggle('is-active', state.xhairOn);
-      this.innerHTML = state.xhairOn ? '<span class="brk">[</span>XHAIR:ON<span class="brk">]</span>' : '[XHAIR]';
-      playFoley('switch');
-      pushToast(t('1PX CROSSHAIR') + ' -> ' + t(state.xhairOn ? 'ON' : 'OFF'), 'INFO');
-    });
 
     on('toggleLogBtn', 'click', function () {
       state.logOpen = !state.logOpen;
@@ -2374,9 +2325,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       }
       const k = e.key.toLowerCase();
       if (k === 't') { setTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); return; }
-      if (k === 'g') { toggleGridOverlay(); return; }
-      if (k === 'm') { const b = $('sfxToggleBtn'); if (b) b.click(); return; }
-      if (k === 'c') { const b = $('xhairToggleBtn'); if (b) b.click(); return; }
+      if (k === 'g') { toggleHud('grid'); return; }
+      if (k === 'm') { toggleHud('sfx'); return; }
+      if (k === 'c') { toggleHud('xhair'); return; }
 
       // Keyboard row navigation in 01 INDEX
       if (state.ws === 'index') {
@@ -2428,6 +2379,18 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     setTheme('paper', true);
     setLanguage(readSys05Locale(), true);
     syncWorkspaceFromLocation(true);
+    const clock = $('kstClock');
+    if (clock) {
+      const formatKst = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+      });
+      const updateClock = () => {
+        const now = new Date();
+        clock.textContent = formatKst.format(now);
+        later(updateClock, 1000 - now.getMilliseconds());
+      };
+      updateClock();
+    }
     publishLabSignal();
     renderLevelMeters();
     renderHeroMidiSvg();
@@ -2438,12 +2401,18 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
 
   init();
   listenWindow('hashchange', () => syncWorkspaceFromLocation());
-  return () => {
-    runtime.dispose();
-    events.abort();
-    scrambleTimers.forEach((timer) => window.clearInterval(timer));
-    scrambleTimers.clear();
-    downloads.forEach((url) => URL.revokeObjectURL(url));
-    if (aCtx) void aCtx.close().catch(() => {});
+  return {
+    setTheme,
+    setLanguage,
+    toggleHud,
+    openCmd,
+    dispose() {
+      runtime.dispose();
+      events.abort();
+      scrambleTimers.forEach((timer) => window.clearInterval(timer));
+      scrambleTimers.clear();
+      downloads.forEach((url) => URL.revokeObjectURL(url));
+      if (aCtx) void aCtx.close().catch(() => {});
+    },
   };
 }

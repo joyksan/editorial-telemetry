@@ -12,6 +12,7 @@ interface ViewfinderStageProps {
   energy: number;
   heading?: ReactNode;
   sceneSelector?: ReactNode;
+  exposureExtra?: ReactNode;
 }
 
 const START_POINT = { x: 0.65, y: 0.42 };
@@ -45,7 +46,7 @@ function formatDEC(normY: number) {
   return `${arcSeconds < 0 ? "−" : "+"}${String(degrees).padStart(2, "0")}° ${String(minutes).padStart(2, "0")}′ ${String(seconds).padStart(2, "0")}″`;
 }
 
-export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy, heading, sceneSelector }: ViewfinderStageProps) {
+export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy, heading, sceneSelector, exposureExtra }: ViewfinderStageProps) {
   const text = SIGNAL_I18N[lang];
   const hintId = useId();
   const [aim, setAim] = useState(START_POINT);
@@ -91,7 +92,7 @@ export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy, he
   return (
     <section
       aria-label={text.stageLabel}
-      aria-describedby={hintId}
+      aria-describedby={scene === "lunar" ? `${hintId} ${hintId}-plate` : hintId}
       className="viewfinder"
       data-scene={scene}
       tabIndex={0}
@@ -146,6 +147,8 @@ export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy, he
           <span>50MM ƒ/1.4</span>
           <span>1/160S</span>
           <span>ISO {scene === "lunar" ? 1600 : scene === "dusk" ? 400 : 100}</span>
+          {exposureExtra}
+          {scene === "lunar" && <span id={`${hintId}-plate`} className="viewfinder__hint">{text.lunarNote}</span>}
         </div>
         <span id={hintId} className="viewfinder__hint">{text.hint}</span>
       </div>

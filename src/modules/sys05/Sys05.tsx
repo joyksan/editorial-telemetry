@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AppFrame } from "../../components/layout/AppFrame";
-import { Sys05Footer, Sys05Header, Sys05Overlays } from "./Sys05Chrome";
+import { Sys05Footer, Sys05Overlays } from "./Sys05Chrome";
+import { Sys05Header, type Sys05HeaderState } from "./Sys05Header";
 import { startSys05 } from "./sys05Runtime";
 import { GeoMapWorkspace } from "./workspaces/GeoMapWorkspace";
 import { IndexWorkspace } from "./workspaces/IndexWorkspace";
@@ -17,28 +18,41 @@ import "./sys05Utilities.css";
 
 export default function Sys05() {
   const root = useRef<HTMLDivElement>(null);
+  const controller = useRef<ReturnType<typeof startSys05> | null>(null);
   const [transitActive, setTransitActive] = useState(false);
+  const [headerState, setHeaderState] = useState<Sys05HeaderState>({
+    workspace: "home",
+    theme: "paper",
+    hud: { sfx: false, xhair: false, grid: false },
+    commandOpen: false,
+  });
 
   useEffect(() => {
     const node = root.current;
     if (!node) return;
     document.title = "BMUKNA // SYS.05 — Editorial Technical Minimalism";
     let disposed = false;
-    let stop: (() => void) | undefined;
     // Let the Strict Mode effect replay finish before initializing the instruments.
     queueMicrotask(() => {
-      if (!disposed) stop = startSys05(node, setTransitActive);
+      if (!disposed) controller.current = startSys05(node, setTransitActive, setHeaderState);
     });
     return () => {
       disposed = true;
-      stop?.();
+      controller.current?.dispose();
+      controller.current = null;
     };
   }, []);
 
   return (
     <div className="sys05-surface" lang="ko" data-theme="paper" ref={root}>
       <AppFrame className="page-frame">
-        <Sys05Header />
+        <Sys05Header
+          {...headerState}
+          onTheme={(theme) => controller.current?.setTheme(theme)}
+          onLanguage={(lang) => controller.current?.setLanguage(lang)}
+          onHud={(control) => controller.current?.toggleHud(control)}
+          onCommand={() => controller.current?.openCmd()}
+        />
         <main>
           <LandingWorkspace />
           <IndexWorkspace />

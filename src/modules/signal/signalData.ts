@@ -15,8 +15,11 @@ export interface SignalText {
   subtitle: string;
   scoreLabel: string;
   hint: string;
+  lunarNote: string;
   scenes: Record<SceneMode, string>;
 }
+
+const SCENE_LABELS = { paper: "OPTICS", dusk: "HORIZON", lunar: "LUNAR" };
 
 export const DEFAULT_BPM = 162;
 export const TOTAL_STEPS = 16;
@@ -54,7 +57,8 @@ export const SIGNAL_I18N: Record<LangCode, SignalText> = {
     subtitle: "정밀 계측 레이어와 서정적 대기 신호의 동기화",
     scoreLabel: "01D / 종이 악보 MIDI 시퀀서 (셀 클릭으로 노트 편집)",
     hint: "포인터·터치·방향키로 적경과 적위 추적",
-    scenes: { paper: "PAPER", dusk: "DUSK", lunar: "LUNAR" },
+    lunarNote: "월면 모식도",
+    scenes: SCENE_LABELS,
   },
   ja: {
     stageLabel: "01A / 光学ファインダー・天測オーバーレイ",
@@ -62,7 +66,8 @@ export const SIGNAL_I18N: Record<LangCode, SignalText> = {
     subtitle: "精密計測レイヤーと叙情的な大気信号の同期",
     scoreLabel: "01D / 紙面スコア MIDIシーケンサー（セルクリックで編集）",
     hint: "ポインター・タッチ・矢印キーで赤経と赤緯を追尾",
-    scenes: { paper: "PAPER", dusk: "DUSK", lunar: "LUNAR" },
+    lunarNote: "月面模式図",
+    scenes: SCENE_LABELS,
   },
   en: {
     stageLabel: "01A / OPTICAL VIEWFINDER & ASTRO OVERLAY",
@@ -70,6 +75,7 @@ export const SIGNAL_I18N: Record<LangCode, SignalText> = {
     subtitle: "Synchronizing precision telemetry with lyrical atmospheric cues",
     scoreLabel: "01D / PAPER MIDI SCORE (CLICK CELLS TO EDIT NOTES)",
     hint: "Track RA / DEC with pointer, touch, or arrow keys",
-    scenes: { paper: "PAPER", dusk: "DUSK", lunar: "LUNAR" },
+    lunarNote: "LUNAR SCHEMATIC",
+    scenes: SCENE_LABELS,
   },
 };
