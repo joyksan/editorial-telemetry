@@ -1,6 +1,7 @@
 import { lazy, Suspense, use, useDeferredValue, useEffect } from "react";
 import { InstrumentShell, type InstrumentView } from "./components/layout/InstrumentShell";
 import { SwissShell } from "./components/layout/SwissShell";
+import { CommandPalette } from "./components/navigation/CommandPalette";
 import { MODULE_TITLES, type InstrumentModuleId } from "./moduleNavigation";
 import { handleModuleShortcut, syncModuleFromLocation, useTelemetryStore } from "./stores/useTelemetryStore";
 
@@ -41,18 +42,20 @@ export default function App() {
     document.title = MODULE_TITLES[activeModule];
   }, [activeModule]);
 
+  let workspace;
   if (activeModule === "spec" || activeModule === "transit") {
-    return (
-      <Suspense fallback={<p role="status">SYNCING MODULE // STAND BY…</p>}>
-        <InstrumentWorkspace active={activeModule} />
-      </Suspense>
-    );
+    workspace = <InstrumentWorkspace active={activeModule} />;
+  } else {
+    const Module = modules[activeModule];
+    workspace = <SwissShell><Module key={activeModule} /></SwissShell>;
   }
 
-  const Module = modules[activeModule];
   return (
-    <Suspense fallback={<p role="status">SYNCING MODULE // STAND BY…</p>}>
-      <SwissShell><Module key={activeModule} /></SwissShell>
-    </Suspense>
+    <>
+      <Suspense fallback={<p role="status">SYNCING MODULE // STAND BY…</p>}>
+        {workspace}
+      </Suspense>
+      <CommandPalette />
+    </>
   );
 }

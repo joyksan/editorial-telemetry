@@ -119,7 +119,6 @@ export function startSpecInstruments(root: HTMLDivElement) {
   // Language Switcher
   function applyLanguage(lang: LangCode) {
     state.lang = lang;
-    useTelemetryStore.getState().setLang(lang);
     const dict = I18N[lang];
 
     all(".lang-btn").forEach((btn) => {
@@ -142,7 +141,7 @@ export function startSpecInstruments(root: HTMLDivElement) {
 
   all(".lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      applyLanguage(btn.dataset.lang as LangCode);
+      useTelemetryStore.getState().setLang(btn.dataset.lang as LangCode);
     });
   });
 
@@ -945,7 +944,11 @@ export function startSpecInstruments(root: HTMLDivElement) {
 
   const phaseId = window.location.hash.slice(1);
   if (phaseSections.some((phase) => phase.id === phaseId)) root.querySelector(`#${phaseId}`)?.scrollIntoView();
+  const unsubscribe = useTelemetryStore.subscribe((next, previous) => {
+    if (next.lang !== previous.lang) applyLanguage(next.lang);
+  });
   return () => {
+    unsubscribe();
     runtime.dispose();
     resizeObserver?.disconnect();
     disposeAudio();

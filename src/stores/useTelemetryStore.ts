@@ -12,6 +12,7 @@ interface TelemetryState {
   phaseLabel: string;
   xRay: boolean;
   audioEnabled: boolean;
+  commandPaletteOpen: boolean;
   cursor: { x: number; y: number };
 
   setLang: (lang: LangCode) => void;
@@ -20,6 +21,7 @@ interface TelemetryState {
   setPhaseLabel: (label: string) => void;
   toggleXRay: () => void;
   toggleAudio: () => void;
+  setCommandPaletteOpen: (open: boolean) => void;
   setCursor: (x: number, y: number) => void;
 }
 
@@ -39,6 +41,7 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   phaseLabel: DEFAULT_PHASE[initialModule],
   xRay: false,
   audioEnabled: false,
+  commandPaletteOpen: false,
   cursor: { x: 0, y: 0 },
 
   setLang: (lang) => {
@@ -64,6 +67,7 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   setTransitRoute: (transitRoute) => set({ transitRoute }),
   toggleXRay: () => set((s) => ({ xRay: !s.xRay })),
   toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
+  setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
   setCursor: (x, y) => set({ cursor: { x, y } }),
 }));
 
@@ -76,8 +80,9 @@ export function syncModuleFromLocation() {
 
 export function handleModuleShortcut(event: KeyboardEvent) {
   const module = moduleShortcut(event);
-  if (module && !event.repeat) {
+  const state = useTelemetryStore.getState();
+  if (module && !event.repeat && !state.commandPaletteOpen) {
     event.preventDefault();
-    useTelemetryStore.getState().setActiveModule(module);
+    state.setActiveModule(module);
   }
 }

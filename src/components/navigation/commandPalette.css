@@ -1,0 +1,98 @@
+.command-palette {
+  position: fixed;
+  inset: 12vh 0 auto;
+  width: min(560px, calc(100% - 24px));
+  max-height: 75vh;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--ink-primary);
+  border-radius: 0;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+.command-palette::backdrop {
+  background: rgb(34 34 34 / 46%);
+}
+
+.command-palette-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: var(--border-thin);
+  font: 500 12px/1.4 var(--font-mono);
+}
+
+.command-palette-heading button {
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.command-palette input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-bottom: var(--border-thin);
+  padding: 8px 14px;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font: 14px/1.4 var(--font-sans);
+}
+
+.command-palette :is(button, input):focus-visible {
+  outline: 2px solid var(--signal-accent);
+  outline-offset: -2px;
+}
+
+.command-palette [role="listbox"] {
+  max-height: 55vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.command-palette [role="option"] {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: var(--border-thin);
+  padding: 8px 14px;
+  color: var(--ink-secondary);
+  font: 12px/1.4 var(--font-sans);
+  cursor: pointer;
+}
+
+.command-palette [role="option"]:last-child {
+  border-bottom: 0;
+}
+
+.command-palette [role="option"]:hover,
+.command-palette [aria-selected="true"] {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.command-palette-code,
+.command-palette-enter {
+  font: 500 11px/1.4 var(--font-mono);
+}
+
+.command-palette-enter {
+  color: var(--signal-accent);
+}
+
+.command-palette-empty {
+  margin: 0;
+  padding: 14px;
+  color: var(--ink-secondary);
+  font: 12px/1.4 var(--font-sans);
+}

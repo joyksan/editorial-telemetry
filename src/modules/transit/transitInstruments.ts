@@ -1298,7 +1298,6 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
   function applyLanguage(lang: LangCode) {
     state.lang = lang;
-    useTelemetryStore.getState().setLang(lang);
     const dict = I18N[lang];
     const line = LINES[state.activeLine];
 
@@ -1342,7 +1341,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
   });
 
   all(".lang-btn").forEach((b) => {
-    b.addEventListener("click", () => applyLanguage(b.dataset.lang as LangCode));
+    b.addEventListener("click", () => useTelemetryStore.getState().setLang(b.dataset.lang as LangCode));
   });
 
   const btnPause = element("btnPause");
@@ -1456,5 +1455,11 @@ export function startTransitInstruments(root: HTMLDivElement) {
   switchLine("hakone");
   animate(tick);
 
-  return runtime.dispose;
+  const unsubscribe = useTelemetryStore.subscribe((next, previous) => {
+    if (next.lang !== previous.lang) applyLanguage(next.lang);
+  });
+  return () => {
+    unsubscribe();
+    runtime.dispose();
+  };
 }

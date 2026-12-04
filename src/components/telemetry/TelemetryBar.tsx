@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { CommandPaletteTrigger } from "../navigation/CommandPalette";
 import {
   useTelemetryStore,
   MODULE_LABELS,
@@ -87,6 +88,8 @@ export function TelemetryBar() {
         </button>
 
         <span className="telemetry-num hidden text-ink-secondary sm:inline">{clock}</span>
+
+        <CommandPaletteTrigger className="telemetry-num cursor-pointer text-ink-secondary hover:text-ink-primary" />
 
         <div className="flex items-center gap-1 border-l border-hairline pl-3">
           {LANGS.map((code) => (

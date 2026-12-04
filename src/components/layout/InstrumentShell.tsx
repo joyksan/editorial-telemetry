@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentType } from "react";
 import { INSTRUMENT_MODULES, MODULE_LABELS, hashForModule, type InstrumentModuleId } from "../../moduleNavigation";
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
+import { CommandPaletteTrigger } from "../navigation/CommandPalette";
 import "./instrumentShell.css";
 
 export interface InstrumentView {
@@ -52,6 +53,7 @@ export function InstrumentShell({ active, view }: { active: InstrumentModuleId; 
                   [{MODULE_LABELS[module].replace(":", ": ")}]
                 </a>
               ))}
+              <CommandPaletteTrigger className="inst-btn" />
             </nav>
             <Toolbar key={active} />
           </header>
