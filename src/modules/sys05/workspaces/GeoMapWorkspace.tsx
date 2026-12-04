@@ -1,6 +1,6 @@
 export function GeoMapWorkspace() {
   return (
-    <section id="ws-geomap" className="swiss-grid workspace-view" aria-label="Korea and Japan Vector Cartography">
+    <section id="ws-geomap" className="swiss-grid workspace-view" data-copy-attrs="" aria-label="Korea and Japan Vector Cartography">
       <div className="grid-cell span-12 px-4 py-2 flex flex-wrap items-center justify-between gap-2 telemetry text-[10.5px]">
         <div className="flex flex-wrap items-center gap-1" id="geoLayerBar">
           <span className="spec-label text-[var(--ink-muted)] mr-1" id="geoHeading">[ 02 / GEO_MAP ]</span>
@@ -12,11 +12,11 @@ export function GeoMapWorkspace() {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" id="geoMeasureBtn" className="wire-btn py-0.5 px-2 text-[10.5px]">[ MEASURE: OFF ]</button>
-          <button type="button" id="geoClearMeasBtn" className="sys-btn">[CLR]</button>
+          <button type="button" id="geoClearMeasBtn" className="sys-btn" data-copy="">[CLR]</button>
           <span className="text-[var(--line-hairline)]">|</span>
           <button type="button" id="geoZoomIn" className="sys-btn">[+]</button>
           <button type="button" id="geoZoomOut" className="sys-btn">[-]</button>
-          <button type="button" id="geoResetBtn" className="sys-btn">[RESET]</button>
+          <button type="button" id="geoResetBtn" className="sys-btn" data-copy="">[RESET]</button>
         </div>
       </div>
 
@@ -41,7 +41,7 @@ export function GeoMapWorkspace() {
               LAT 37.567°N // LON 126.978°E // ALT +0038M
             </div>
 
-            <svg id="geoMainSvg" viewBox="0 0 960 600" className="w-full h-full block" role="img" aria-label="Korea and Japan Topographic Map">
+            <svg id="geoMainSvg" viewBox="0 0 960 600" className="w-full h-full block" role="img" data-copy-attrs="" aria-label="Korea and Japan Topographic Map">
               <defs>
                 <pattern id="seaHatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                   <line x1="0" y1="0" x2="0" y2="9" stroke="var(--line-faint)" strokeWidth="0.7" />
@@ -72,7 +72,7 @@ export function GeoMapWorkspace() {
         <section className="grid-cell p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2">
-              <span className="spec-label">ELEVATION &amp; BATHYMETRY CROSS-SECTION</span>
+              <span className="spec-label" data-copy="">ELEVATION &amp; BATHYMETRY CROSS-SECTION</span>
               <span id="geoProfileRoute" className="telemetry text-[11px] text-[var(--signal-accent)]">ICN → TYO</span>
             </div>
             <div className="flex flex-wrap items-center gap-3 telemetry text-[10.5px] text-[var(--ink-secondary)]">
@@ -92,7 +92,7 @@ export function GeoMapWorkspace() {
       <aside className="grid-cell span-3 p-4 flex flex-col justify-between gap-4">
         <div className="space-y-3">
           <div className="flex items-center justify-between border-b border-[var(--line-faint)] pb-2">
-            <span className="spec-label">WAYPOINT INSPECTOR</span>
+            <span className="spec-label" data-copy="">WAYPOINT INSPECTOR</span>
             <span id="geoInspStatus" className="telemetry text-[10px] text-[var(--signal-accent)]">PRIMARY</span>
           </div>
           <div>
@@ -100,15 +100,15 @@ export function GeoMapWorkspace() {
             <h2 id="geoInspName" className="editorial-title text-[20px] mt-0.5 m-0">SEOUL</h2>
           </div>
           <div className="grid grid-cols-2 gap-[1px] bg-[var(--line-hairline)] border border-[var(--line-hairline)]">
-            <div className="bg-[var(--bg-canvas)] p-2"><div className="spec-label text-[9px] text-[var(--ink-muted)]">COORDS</div><div id="geoInspCoords" className="telemetry text-[10px] mt-0.5">37.567°N</div></div>
-            <div className="bg-[var(--bg-canvas)] p-2"><div className="spec-label text-[9px] text-[var(--ink-muted)]">ELEVATION</div><div id="geoInspElev" className="telemetry text-[10.5px] mt-0.5">+0038 M</div></div>
+            <div className="bg-[var(--bg-canvas)] p-2"><div className="spec-label text-[9px] text-[var(--ink-muted)]" data-copy="">COORDS</div><div id="geoInspCoords" className="telemetry text-[10px] mt-0.5">37.567°N</div></div>
+            <div className="bg-[var(--bg-canvas)] p-2"><div className="spec-label text-[9px] text-[var(--ink-muted)]" data-copy="">ELEVATION</div><div id="geoInspElev" className="telemetry text-[10.5px] mt-0.5">+0038 M</div></div>
           </div>
           <p id="geoInspNote" className="text-[12px] text-[var(--ink-secondary)] leading-[1.6] m-0"></p>
-          <button type="button" id="geoMeasFromHereBtn" className="wire-btn is-signal w-full telemetry text-[10.5px]">[ MEASURE FROM HERE ]</button>
-          <div className="telemetry text-[10px] text-[var(--ink-muted)]">Click up to 4 points on map in MEASURE mode.</div>
+          <button type="button" id="geoMeasFromHereBtn" className="wire-btn is-signal w-full telemetry text-[10.5px]" data-copy="">[ MEASURE FROM HERE ]</button>
+          <div className="telemetry text-[10px] text-[var(--ink-muted)]" data-copy="">Click up to 4 points on map in MEASURE mode.</div>
         </div>
         <div className="space-y-1.5 pt-3 border-t border-[var(--line-faint)]">
-          <div className="spec-label text-[9.5px] text-[var(--ink-muted)]">WAYPOINTS (08)</div>
+          <div className="spec-label text-[9.5px] text-[var(--ink-muted)]" data-copy="">WAYPOINTS (08)</div>
           <div id="geoQuickList" className="grid grid-cols-2 gap-1"></div>
         </div>
       </aside>

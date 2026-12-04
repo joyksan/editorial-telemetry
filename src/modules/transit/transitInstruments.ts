@@ -1282,15 +1282,6 @@ export function startTransitInstruments(root: HTMLDivElement) {
     state.cam = { x: 0, y: 0, w: 960, h: 540 };
     mapSvg.setAttribute("viewBox", "0 0 960 540");
 
-    all(".line-btn").forEach((b) => {
-      const lid = (b.getAttribute("data-line") ?? "");
-      const act = lid === lineId;
-      b.classList.toggle("is-active", act);
-      b.setAttribute("aria-pressed", String(act));
-      const raw = lid === "hakone" ? "01: HAKONE" : (lid === "enoden" ? "02: ENODEN" : "03: YURIKAMOME");
-      b.textContent = act ? `[${raw}]` : raw;
-    });
-
     buildActiveLineMap();
     buildElevationStatic();
     renderTimetableFilterStrip();
@@ -1302,6 +1293,14 @@ export function startTransitInstruments(root: HTMLDivElement) {
     const dict = I18N[lang];
     const line = LINES[state.activeLine];
 
+    all(".line-btn").forEach((button, index) => {
+      const route = button.dataset.line as RouteId;
+      const active = route === state.activeLine;
+      const label = `${pad(index + 1)}: ${dict.lines[route]}`;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.textContent = active ? `[${label}]` : label;
+    });
     element("mapPanelTitle").textContent = dict.panels.map;
     element("elevPanelTitle").textContent = dict.panels.elev;
     element("schedPanelTitle").textContent = dict.panels.sched;
@@ -1313,6 +1312,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       state.scheduleTab === "diagram" ? dict.controls.dragScrub : dict.controls.clickRow;
     element("lblNextStop").textContent = dict.controls.nextStop;
     element("btnFocusFeature").textContent = `[${dict.focus[state.activeLine]}]`;
+    element("btnZoomReset").textContent = `[${dict.controls.reset}]`;
     element("btnPause").textContent = `[${state.isPaused ? dict.controls.run : dict.controls.pause}]`;
     element("tabDiagram").textContent = state.scheduleTab === "diagram" ? `[${dict.controls.diagram}]` : dict.controls.diagram;
     element("tabTimetable").textContent = state.scheduleTab === "timetable" ? `[${dict.controls.timetable}]` : dict.controls.timetable;

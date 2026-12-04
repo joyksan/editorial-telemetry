@@ -1,4 +1,5 @@
 import { createInstrumentRuntime } from "../../engines/prototypeRuntime";
+import { bindSys05StaticCopy, readSys05Locale, saveSys05Locale, translateSys05 } from "./sys05Copy";
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
 import {
   ARCH_NODES, GEO_BOUNDS, GEO_CABLES, GEO_COASTS, GEO_CONTOURS, GEO_H, GEO_W,
@@ -49,12 +50,14 @@ interface Sys05Elements {
 type InstrumentElement<Id extends string> = Id extends keyof Sys05Elements ? Sys05Elements[Id] : HTMLElement;
 type Language = keyof typeof I18N;
 type GeoSample = { lat: number; lon: number; alt: number; km: number };
+type CommandItem = { g: string; l: string; search: string; fn: () => void };
 
 export function startSys05(root: HTMLDivElement, setTransitActive: (active: boolean) => void) {
   const runtime = createInstrumentRuntime(root);
   const { animate, later, listenWindow } = runtime;
   const events = new AbortController();
   const downloads = new Set<string>();
+  const localizeStaticCopy = bindSys05StaticCopy(root);
 
   /* =======================================================================
      3. UNIFIED APPLICATION STATE
@@ -71,7 +74,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     logs: [] as string[],
     cmdOpen: false,
     cmdSelected: 0,
-    cmdFiltered: [] as ReturnType<typeof getCmdItems>,
+    cmdFiltered: [] as CommandItem[],
     cursorX: 0,
     cursorY: 0,
     mouseVel: 0,
@@ -167,6 +170,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     return target instanceof HTMLInputElement || target instanceof HTMLSelectElement ? target.value : '';
   }
 
+  const t = (source: string) => translateSys05(state.lang, source);
+  const localizedHtml = (source: string) => esc(t(source));
+
   function esc(str: unknown) {
     return String(str == null ? '' : str).replace(/[&<>"']/g, function (m) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m] ?? m;
@@ -203,9 +209,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      pushToast(label || (I18N[state.lang].copied + ' // ' + text), 'SIGNAL');
+      pushToast((label && t(label)) || (I18N[state.lang].copied + ' // ' + text), 'SIGNAL');
     } catch {
-      pushToast('COPY FAILED', 'WARN');
+      pushToast(t('COPY FAILED'), 'WARN');
     }
   }
 
@@ -221,7 +227,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   }
 
   function pushToast(text: string, kind?: string | null) {
-    logEvent((kind ? '[' + kind + '] ' : '') + text);
+    logEvent((kind ? '[' + t(kind) + '] ' : '') + text);
     const stack = $('toastStack');
     if (!stack) return;
     const item = document.createElement('div');
@@ -369,29 +375,160 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     if (lbl) lbl.textContent = state.theme.toUpperCase();
     if (state.ws === 'matrix') renderTokens();
     if (state.ws === 'typespec') renderCoverPreview();
-    if (!silent) { playFoley('switch'); pushToast('THEME -> ' + state.theme.toUpperCase(), 'INFO'); }
+    if (!silent) { playFoley('switch'); pushToast(t('THEME') + ' -> ' + state.theme.toUpperCase(), 'INFO'); }
+  }
+
+  const workspaceHeadings = {
+    geomap: ['geoHeading', 'GEO_MAP'],
+    transit: ['transitHeading', 'TRANSIT'],
+    matrix: ['matrixHeading', 'ARCHITECTURE MATRIX & LIVE TOKEN STUDIO'],
+    labsig: ['labsigHeading', '16×6 WEBAUDIO SYNTH SEQUENCER'],
+    timeline: ['timelineHeading', '2023–2026 GANTT & PHASE RELEASE LEDGER'],
+    typespec: ['typespecHeading', 'KO · JA · EN TYPOGRAPHY WORKBENCH & COVER COMPOSER'],
+    research: ['resHeading', 'DEEP RESEARCH ARCHIVE'],
+    uikit: ['uikitHeading', 'PRECISION UI_KIT & KINETIC MOTION LAB'],
+  } as const;
+
+  function renderWorkspaceHeading(workspace: Sys05Workspace, animated: boolean) {
+    if (workspace === 'index') return;
+    const [id, label] = workspaceHeadings[workspace];
+    const el = $(id);
+    if (!el) return;
+    const heading = `[ ${workspaceNumber(workspace)} / ${t(label)} ]`;
+    if (animated) {
+      scrambleText(el, heading);
+    } else {
+      window.clearInterval(scrambleTimers.get(el));
+      scrambleTimers.delete(el);
+      el.textContent = heading;
+    }
+  }
+
+  function renderWorkspaceNav() {
+    const nav = $('workspaceNav');
+    for (const btn of nav?.querySelectorAll<HTMLElement>('[data-ws]') ?? []) {
+      const id = btn.dataset.ws as Sys05Workspace;
+      const active = id === state.ws;
+      btn.classList.toggle('is-active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+      const label = btn.querySelector('.spec-label');
+      if (label) setBracketedLabel(label, workspaceLabel(id, state.lang), active);
+      if (active && nav) {
+        const tab = btn.getBoundingClientRect(), bar = nav.getBoundingClientRect();
+        if (tab.left < bar.left) nav.scrollBy({ left: tab.left - bar.left, behavior: 'instant' });
+        else if (tab.right > bar.right) nav.scrollBy({ left: tab.right - bar.right, behavior: 'instant' });
+      }
+    }
+    const phase = $('phaseIndicator');
+    if (phase) phase.textContent = t('PHASE') + ' ' + workspaceNumber(state.ws);
+  }
+
+  function setBracketedLabel(element: Element, label: string, active: boolean) {
+    if (active) element.innerHTML = '<span class="brk">[</span>' + esc(label) + '<span class="brk">]</span>';
+    else element.textContent = label;
+  }
+
+  function renderChoiceLabels(attribute: string, selected: string, getLabel = t) {
+    for (const element of root.querySelectorAll(`[${attribute}]`)) {
+      const value = element.getAttribute(attribute) ?? '';
+      const active = value === selected;
+      element.classList.toggle('is-active', active);
+      setBracketedLabel(element, getLabel(value), active);
+    }
+  }
+
+  const scopeLabel = (mode: string) => t(mode === 'osc' ? 'OSCILLOSCOPE' : 'FFT_SPECTRUM');
+  const researchTabLabel = (tab: string) =>
+    t(tab === 'jp' ? 'A: JP WEB ARCHIVE' : tab === 'swiss' ? 'B: SWISS TYPOGRAPHY' : 'C: ETM MANIFESTO');
+  const checkedLabel = (checked: boolean, source: string) => (checked ? '[x] ' : '[ ] ') + t(source);
+
+  const controlLabels = {
+    toggleLogBtn: () => t(state.logOpen ? '[LOG ▼]' : '[LOG ▲]'),
+    idxRunBtn: () => t(state.heroRunning ? '[ PAUSE ]' : '[ RUN ]'),
+    idxAudioSyncBtn: () => t(state.heroAudioSync ? '[ AUDIO SYNC: ON ]' : '[ AUDIO SYNC: OFF ]'),
+    geoMeasureBtn: () => t(state.geoMeasureOn ? '[ MEASURE: ON ]' : '[ MEASURE: OFF ]'),
+    labPlayBtn: () => t(state.audioPlaying ? '[ ■ STOP ]' : '[ ▶ PLAY ]'),
+    tsPaltBtn: () => checkedLabel(state.tsPalt, 'PALT_JA'),
+    tsTnumBtn: () => checkedLabel(state.tsTnum, 'TABULAR'),
+    tsZeroBtn: () => checkedLabel(state.tsZero, 'SLASHED_0'),
+    tsGridBtn: () => checkedLabel(state.tsGrid, 'BASELINE'),
+    covAccentBtn: () => checkedLabel(state.covAccent, 'ACCENT'),
+    uiTog2Btn: () => t(state.tog2 ? '[ ● ENGAGED ]' : '[ ○ STANDBY ]'),
+  };
+
+  function renderControlCopy(id: keyof typeof controlLabels) {
+    const control = $(id);
+    if (control) control.textContent = controlLabels[id]();
+  }
+
+  function renderInputValidation() {
+    const value = $('uiRegexInput')?.value ?? '';
+    const ok = /^[A-Z]{2,4}-[0-9]{3}$/.test(value);
+    const status = $('uiInputStatus');
+    if (status) {
+      status.textContent = t(ok ? 'VALID' : 'INVALID');
+      status.style.color = ok ? 'var(--signal-accent)' : '#D9381E';
+    }
+    const bytes = new TextEncoder().encode(value).length;
+    const counts = $('uiInputBytes');
+    if (counts) counts.textContent = String(bytes).padStart(3, '0') + ' ' + t('BYTES') + ' // ' + String(value.length).padStart(3, '0') + ' ' + t('CHARS');
+  }
+
+  function renderFaderReadout() {
+    const readout = $('uiFaderReadout');
+    if (readout) readout.textContent = t('GAIN') + ' ' + String(state.faderVal).padStart(3, '0') + '%';
   }
 
   function setLanguage(code: string | null, silent = false) {
     state.lang = code && Object.hasOwn(I18N, code) ? code as Language : 'ko';
     root.lang = state.lang;
     useTelemetryStore.getState().setLang(state.lang);
+    document.title = t('BMUKNA // SYS.05 — Editorial Technical Minimalism');
+    localizeStaticCopy(state.lang);
     const dict = I18N[state.lang];
     root.querySelectorAll('#langSwitcher [data-lang]').forEach(function (btn) {
       const c = btn.getAttribute('data-lang') ?? '';
-      const act = c === state.lang;
-      btn.classList.toggle('is-active', act);
-      btn.innerHTML = act ? '<span class="brk">[</span>' + c.toUpperCase() + '<span class="brk">]</span>' : c.toUpperCase();
+      const active = c === state.lang;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      setBracketedLabel(btn, c.toUpperCase(), active);
     });
     const hh = $('heroHeadline'); if (hh) hh.innerHTML = dict.heroHtml;
     const hs = $('heroSubtitle'); if (hs) hs.textContent = dict.heroSub;
-    root.querySelectorAll('[data-i18n]').forEach(function (el) {
+    root.querySelectorAll('#ws-index [data-i18n]').forEach(function (el) {
       const k = el.getAttribute('data-i18n');
       if (k && Object.hasOwn(dict, k)) el.textContent = dict[k as keyof typeof dict];
     });
+
+    renderWorkspaceNav();
+    renderWorkspaceHeading(state.ws, false);
+    for (const id of Object.keys(controlLabels) as (keyof typeof controlLabels)[]) renderControlCopy(id);
+    for (const layer of root.querySelectorAll<HTMLElement>('[data-glayer]')) {
+      const key = layer.dataset.glayer as keyof typeof state.geoLayers;
+      layer.textContent = checkedLabel(state.geoLayers[key], key.toUpperCase());
+    }
+    renderChoiceLabels('data-icat', state.idxCat);
+    renderChoiceLabels('data-tlcat', state.tlCat);
+    renderChoiceLabels('data-scope', state.scopeMode, scopeLabel);
+    renderChoiceLabels('data-t3', state.tog3);
+    renderChoiceLabels('data-rtab', state.resTab, researchTabLabel);
+    renderFaderReadout();
+    renderInputValidation();
+    syncCommsMailto();
     renderIndexArchive();
     if (state.ws === 'geomap') renderGeoInspector();
-    if (!silent) { playFoley('switch'); pushToast('LOCALE -> ' + state.lang.toUpperCase(), 'INFO'); }
+    if (state.ws === 'matrix') renderMatrix();
+    if (state.ws === 'labsig') renderLabSeq();
+    if (state.ws === 'timeline') renderTimeline();
+    if (state.ws === 'research') renderResearch();
+    if (state.ws === 'uikit') renderUIKit();
+    if (state.cmdOpen) renderCmdList($('cmdInput')?.value ?? '');
+    if (!silent) {
+      saveSys05Locale(state.lang);
+      playFoley('switch');
+      pushToast(t('LOCALE') + ' -> ' + state.lang.toUpperCase(), 'INFO');
+    }
   }
 
   function setWorkspace(request: string | null, silent = false, fromLocation = false) {
@@ -404,39 +541,24 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       el.classList.toggle('is-active', el.id === 'ws-' + ws);
     });
     setTransitActive(ws === 'transit');
-    const workspaceNav = $('workspaceNav');
-    workspaceNav?.querySelectorAll<HTMLElement>('[data-ws]').forEach(function (btn) {
-      const id = btn.getAttribute('data-ws') as Sys05Workspace;
-      const act = id === ws;
-      btn.classList.toggle('is-active', act);
-      if (act) btn.setAttribute('aria-current', 'page');
-      else btn.removeAttribute('aria-current');
-      const lbl = btn.querySelector('.spec-label');
-      if (lbl) lbl.innerHTML = act ? '<span class="brk">[</span>' + workspaceLabel(id) + '<span class="brk">]</span>' : workspaceLabel(id);
-      if (act) {
-        const tab = btn.getBoundingClientRect(), nav = workspaceNav.getBoundingClientRect();
-        if (tab.left < nav.left) workspaceNav.scrollBy({ left: tab.left - nav.left, behavior: 'instant' });
-        else if (tab.right > nav.right) workspaceNav.scrollBy({ left: tab.right - nav.right, behavior: 'instant' });
-      }
-    });
-    const phaseEl = $('phaseIndicator');
-    if (phaseEl) phaseEl.textContent = 'PHASE ' + workspaceNumber(ws);
+    renderWorkspaceNav();
 
-    // Defer canvas/layout re-measurement by one frame after display:grid becomes visible
+    // Defer canvas/layout re-measurement by one frame after display:grid becomes visible.
     animate(function () {
+      if (state.ws !== ws) return;
+      renderWorkspaceHeading(ws, true);
       if (ws === 'index') { resizeHeroWave(); renderHeroMidiSvg(); renderIndexArchive(); }
-      else if (ws === 'geomap') { renderGeoMap(); scrambleText($('geoHeading'), `[ ${workspaceNumber(ws)} / GEO_MAP ]`); }
-      else if (ws === 'transit') scrambleText($('transitHeading'), `[ ${workspaceNumber(ws)} / TRANSIT ]`);
-      else if (ws === 'matrix') { renderMatrix(); scrambleText($('matrixHeading'), `[ ${workspaceNumber(ws)} / ARCHITECTURE MATRIX & LIVE TOKEN STUDIO ]`); }
-      else if (ws === 'labsig') { renderLabSeq(); resizeLabScope(); syncCommsMailto(); scrambleText($('labsigHeading'), `[ ${workspaceNumber(ws)} / 16×6 WEBAUDIO SYNTH SEQUENCER ]`); }
-      else if (ws === 'timeline') { renderTimeline(); scrambleText($('timelineHeading'), `[ ${workspaceNumber(ws)} / 2023–2026 GANTT & PHASE RELEASE LEDGER ]`); }
-      else if (ws === 'typespec') { renderCoverPreview(); scrambleText($('typespecHeading'), `[ ${workspaceNumber(ws)} / KO · JA · EN TYPOGRAPHY WORKBENCH & COVER COMPOSER ]`); }
-      else if (ws === 'research') { renderResearch(); scrambleText($('resHeading'), `[ ${workspaceNumber(ws)} / DEEP RESEARCH ARCHIVE ]`); }
-      else if (ws === 'uikit') { renderUIKit(); scrambleText($('uikitHeading'), `[ ${workspaceNumber(ws)} / PRECISION UI_KIT & KINETIC MOTION LAB ]`); }
+      else if (ws === 'geomap') renderGeoMap();
+      else if (ws === 'matrix') renderMatrix();
+      else if (ws === 'labsig') { renderLabSeq(); resizeLabScope(); syncCommsMailto(); }
+      else if (ws === 'timeline') renderTimeline();
+      else if (ws === 'typespec') renderCoverPreview();
+      else if (ws === 'research') renderResearch();
+      else if (ws === 'uikit') renderUIKit();
     });
 
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    if (!silent) pushToast('WORKSPACE -> ' + workspaceLabel(ws), 'SYNC');
+    if (!silent) pushToast(t('WORKSPACE') + ' -> ' + workspaceLabel(ws, state.lang), 'SYNC');
   }
 
   function syncWorkspaceFromLocation(silent = false) {
@@ -542,11 +664,11 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   }
 
   function getFilteredProjects() {
-    const q = state.idxQuery.trim().toLowerCase();
+    const q = state.idxQuery.trim().normalize('NFKC').toLowerCase();
     const arr = PROJECTS.filter(function (p) {
       if (state.idxCat !== 'ALL' && p.cat !== state.idxCat) return false;
       if (!q) return true;
-      return p.title.toLowerCase().includes(q) || p.stack.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q) || p.id.includes(q);
+      return [p.id, p.title, p.stack, p.cat, t(p.cat), ...Object.values(p.desc)].some((text) => text.normalize('NFKC').toLowerCase().includes(q));
     });
     arr.sort(function (a, b) {
       if (state.idxSort === 'date_asc') return a.date.localeCompare(b.date);
@@ -561,7 +683,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     if (!mount) return;
     const list = getFilteredProjects();
     const entEl = $('telEntries');
-    if (entEl) entEl.textContent = String(list.length).padStart(2, '0') + ' SHOWN';
+    if (entEl) entEl.textContent = String(list.length).padStart(2, '0') + ' ' + t('SHOWN');
 
     const rows = list.map(function (p, i) {
       const open = state.idxExpanded === p.id;
@@ -572,7 +694,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
         '<button type="button" class="work-row works-grid-cols' + (foc ? ' is-focused' : '') + '" data-pid="' + p.id + '" data-pidx="' + i + '" aria-expanded="' + open + '">' +
           '<span class="col-id flex items-center gap-2 telemetry text-[11px] text-[var(--ink-secondary)]"><span class="row-dot"></span><span>' + p.id + '</span></span>' +
           '<span class="col-title text-[14px] pr-2">' + esc(p.title) + '</span>' +
-          '<span class="col-cat spec-label">' + p.cat + '</span>' +
+          '<span class="col-cat spec-label">' + localizedHtml(p.cat) + '</span>' +
           '<span class="col-stack telemetry text-[11px] text-[var(--ink-secondary)] truncate">' + esc(p.stack) + '</span>' +
           '<span class="col-date telemetry text-[11px] text-[var(--ink-secondary)]">' + p.date + '</span>' +
           '<span class="col-level meter-12">' + lvBars + '</span>' +
@@ -585,28 +707,29 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
               '<p class="text-[13px] text-[var(--ink-primary)] m-0">' + esc(p.desc[state.lang]) + '</p>' +
               '<div class="grid grid-cols-3 gap-[1px] bg-[var(--line-hairline)] border border-[var(--line-hairline)]">' +
                 p.metrics.map(function (m) {
-                  return '<div class="bg-[var(--bg-canvas)] p-2.5"><div class="spec-label text-[9px] text-[var(--ink-muted)]">' + m[0] + '</div><div class="telemetry text-[11px] mt-0.5">' + m[1] + '</div></div>';
+                  const label = m[0] === 'INDEX' && state.lang !== 'en' ? 'REFRACTIVE INDEX' : m[0];
+                  return '<div class="bg-[var(--bg-canvas)] p-2.5"><div class="spec-label text-[9px] text-[var(--ink-muted)]">' + localizedHtml(label) + '</div><div class="telemetry text-[11px] mt-0.5">' + localizedHtml(m[1]) + '</div></div>';
                 }).join('') +
               '</div>' +
             '</div>' +
             '<div class="flex flex-wrap gap-2 telemetry text-[10.5px]">' +
               '<a href="' + OWNER.github + '" target="_blank" rel="noopener noreferrer" class="wire-btn is-signal">[ GITHUB ↗ ]</a>' +
-              '<button type="button" class="wire-btn" data-jump-ws="matrix">[ ARCHITECTURE → ]</button>' +
+              '<button type="button" class="wire-btn" data-jump-ws="matrix">' + localizedHtml("[ ARCHITECTURE → ]") + '</button>' +
             '</div>' +
           '</div>' +
         '</div></div></div>' +
       '</div>';
-    }).join('') || '<div class="bg-[var(--bg-canvas)] p-6 telemetry text-[11px] text-[var(--ink-muted)] text-center">NO MATCHING SPEC ENTRIES</div>';
+    }).join('') || '<div class="bg-[var(--bg-canvas)] p-6 telemetry text-[11px] text-[var(--ink-muted)] text-center">' + localizedHtml("NO MATCHING SPEC ENTRIES") + '</div>';
 
     mount.innerHTML =
       '<div class="flex flex-col gap-[1px] bg-[var(--line-hairline)]">' +
         '<div class="works-header works-grid-cols bg-[var(--bg-canvas)] h-[34px]">' +
           '<span class="spec-label text-[var(--ink-muted)]">ID</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">TITLE</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">CATEGORY</span>' +
-          '<span class="spec-label text-[var(--ink-muted)] col-stack">STACK</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">DATE</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">LEVEL</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("TITLE") + '</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("CATEGORY") + '</span>' +
+          '<span class="spec-label text-[var(--ink-muted)] col-stack">' + localizedHtml("STACK") + '</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("DATE") + '</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("LEVEL") + '</span>' +
         '</div>' + rows +
       '</div>';
   }
@@ -828,7 +951,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   function renderGeoInspector() {
     const w = GEO_WAYPOINTS.find(function (x) { return x.id === state.geoSelectedId; }) || GEO_WAYPOINTS[0];
     const setT = function (id: string, txt: string) { const el = $(id); if (el) el.textContent = txt; };
-    setT('geoInspStatus', w.status);
+    setT('geoInspStatus', t(w.status));
     setT('geoInspCode', w.id + ' // ' + w.sector);
     setT('geoInspName', w.name[state.lang]);
     setT('geoInspCoords', w.lat.toFixed(3) + '°N ' + w.lon.toFixed(3) + '°E');
@@ -863,14 +986,14 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
           stroke: act ? 'var(--signal-accent)' : 'var(--ink-primary)', 'stroke-width': 1
         }));
         g.appendChild(svgEl('text', { x: n.x + 10, y: n.y + 22, class: 'telemetry', 'font-size': 10.5, fill: act ? 'var(--signal-accent)' : 'var(--ink-primary)' }, n.id));
-        g.appendChild(svgEl('text', { x: n.x + 10, y: n.y + 39, class: 'telemetry', 'font-size': 8.5, fill: 'var(--ink-muted)' }, 'CLICK TO INSPECT'));
+        g.appendChild(svgEl('text', { x: n.x + 10, y: n.y + 39, class: 'telemetry', 'font-size': 8.5, fill: 'var(--ink-muted)' }, t('CLICK TO INSPECT')));
         svg.appendChild(g);
       });
     }
     const cur = ARCH_NODES.find(function (x) { return x.id === state.archNodeId; }) || ARCH_NODES[0];
-    const nb = $('archNodeBadge'); if (nb) nb.textContent = 'NODE: ' + cur.id;
+    const nb = $('archNodeBadge'); if (nb) nb.textContent = t('NODE') + ': ' + cur.id;
     const nd = $('archNodeDetail');
-    if (nd) nd.innerHTML = '<div class="telemetry text-[11px] text-[var(--ink-primary)] mb-1">' + esc(cur.role) + '</div><div>' + esc(cur.detail) + '</div>';
+    if (nd) nd.innerHTML = '<div class="telemetry text-[11px] text-[var(--ink-primary)] mb-1">' + localizedHtml(cur.role) + '</div><div>' + localizedHtml(cur.detail) + '</div>';
     renderTokens();
     renderGridSim();
   }
@@ -918,7 +1041,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     publishLabSignal();
     const mount = $('labSeqMount');
     if (!mount) return;
-    let h = '<div class="seq-hdr telemetry">NOTE</div>';
+    let h = '<div class="seq-hdr telemetry">' + localizedHtml("NOTE") + '</div>';
     for (let s = 0; s < 16; s++) h += '<div class="seq-hdr telemetry' + (s === state.audioStep ? ' is-ph' : '') + '">' + String(s + 1).padStart(2, '0') + '</div>';
     for (let r = 0; r < 6; r++) {
       h += '<div class="seq-lbl telemetry">' + SYNTH_PITCHES[r].name + '</div>';
@@ -935,7 +1058,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     if (!btn) return;
     const n = $('cName')?.value || '';
     const m = $('cMsg')?.value || '';
-    const subj = encodeURIComponent('[BMUKNA // ' + state.commsTopic + '] ' + (n || 'Inquiry'));
+    const subj = encodeURIComponent('[BMUKNA // ' + t(state.commsTopic) + '] ' + (n || t('Inquiry')));
     const body = encodeURIComponent(m);
     btn.href = 'mailto:' + OWNER.email + '?subject=' + subj + '&body=' + body;
   }
@@ -982,10 +1105,10 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     const list = TIMELINE_ITEMS.filter(function (it) { return state.tlCat === 'ALL' || it.cat === state.tlCat; });
     const activeCount = list.filter(function (it) { return state.tlScrubQ >= it.start && state.tlScrubQ < it.start + it.span; }).length;
     const sr = $('tlScrubReadout');
-    if (sr) sr.textContent = 'CURSOR: ' + qLabel(state.tlScrubQ) + ' // ACTIVE: ' + String(activeCount).padStart(2, '0');
+    if (sr) sr.textContent = t('CURSOR') + ': ' + qLabel(state.tlScrubQ) + ' // ' + t('ACTIVE') + ': ' + String(activeCount).padStart(2, '0');
 
     let hdr = '<div class="grid bg-[var(--bg-surface)] border-b border-[var(--line-hairline)] telemetry text-[9.5px] text-[var(--ink-muted)]" style="grid-template-columns:220px repeat(16,minmax(36px,1fr));">' +
-      '<div class="p-2 border-r border-[var(--line-hairline)]">MILESTONE / PHASE</div>';
+      '<div class="p-2 border-r border-[var(--line-hairline)]">' + localizedHtml("MILESTONE / PHASE") + '</div>';
     for (let q = 0; q < 16; q++) {
       const isCur = q === state.tlScrubQ;
       hdr += '<div class="py-2 text-center border-r border-[var(--line-faint)]' + (isCur ? ' bg-[var(--signal-accent)] text-[var(--bg-canvas)]' : '') + '">' + (q % 4 === 0 ? String(2023 + q / 4).slice(2) : '') + 'Q' + ((q % 4) + 1) + '</div>';
@@ -1003,7 +1126,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
         '</div>';
       }
       return '<div class="grid border-b border-[var(--line-faint)] bg-[var(--bg-canvas)]" style="grid-template-columns:220px repeat(16,minmax(36px,1fr));">' +
-        '<div class="p-2.5 border-r border-[var(--line-hairline)]"><div class="text-[12px]' + (isHit ? ' text-[var(--signal-accent)]' : '') + '">' + esc(it.title) + '</div><div class="telemetry text-[9.5px] text-[var(--ink-muted)]">' + it.cat + ' · ' + it.status + '</div></div>' +
+        '<div class="p-2.5 border-r border-[var(--line-hairline)]"><div class="text-[12px]' + (isHit ? ' text-[var(--signal-accent)]' : '') + '">' + localizedHtml(it.title) + '</div><div class="telemetry text-[9.5px] text-[var(--ink-muted)]">' + localizedHtml(it.cat) + ' · ' + localizedHtml(it.status) + '</div></div>' +
         cells +
       '</div>';
     }).join('');
@@ -1072,12 +1195,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   function renderResearch() {
     const mount = $('resContentMount');
     if (!mount) return;
-    root.querySelectorAll('#resSubTabBar [data-rtab]').forEach(function (b) {
-      const t = b.getAttribute('data-rtab'), act = t === state.resTab;
-      const lbl = t === 'jp' ? 'A: JP WEB ARCHIVE' : (t === 'swiss' ? 'B: SWISS TYPOGRAPHY' : 'C: ETM MANIFESTO');
-      b.classList.toggle('is-active', act);
-      b.innerHTML = act ? '<span class="brk">[</span>' + lbl + '<span class="brk">]</span>' : lbl;
-    });
+    renderChoiceLabels('data-rtab', state.resTab, researchTabLabel);
 
     if (state.resTab === 'jp') {
       const cur = RESEARCH_REFS.find(function (r) { return r.id === state.resNodeId; }) || RESEARCH_REFS[0];
@@ -1091,33 +1209,33 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       }).join('');
       mount.innerHTML =
         '<section class="grid-cell span-7 p-5 space-y-3">' +
-          '<div class="flex justify-between border-b border-[var(--line-faint)] pb-2"><span class="spec-label">AESTHETIC AXIS SCATTER PLOT (CLICK NODE)</span><span class="telemetry text-[10px] text-[var(--ink-muted)]">07 PIONEERS</span></div>' +
+          '<div class="flex justify-between border-b border-[var(--line-faint)] pb-2"><span class="spec-label">' + localizedHtml("AESTHETIC AXIS SCATTER PLOT (CLICK NODE)") + '</span><span class="telemetry text-[10px] text-[var(--ink-muted)]">' + localizedHtml("07 PIONEERS") + '</span></div>' +
           '<svg viewBox="0 0 620 320" class="w-full h-auto border border-[var(--line-hairline)] bg-[var(--bg-canvas)] block">' +
             '<line x1="310" y1="16" x2="310" y2="304" stroke="var(--line-hairline)" stroke-dasharray="3 3"/>' +
             '<line x1="20" y1="160" x2="600" y2="160" stroke="var(--line-hairline)" stroke-dasharray="3 3"/>' +
-            '<text x="24" y="154" class="telemetry" font-size="8.5" fill="var(--ink-muted)">← LYRICAL / ANALOG</text>' +
-            '<text x="596" y="154" text-anchor="end" class="telemetry" font-size="8.5" fill="var(--ink-muted)">COLD / ALGORITHMIC →</text>' +
-            '<text x="316" y="26" class="telemetry" font-size="8.5" fill="var(--ink-muted)">↑ LIGHT / PAPER</text>' +
-            '<text x="316" y="300" class="telemetry" font-size="8.5" fill="var(--ink-muted)">↓ DARK / TERMINAL</text>' +
+            '<text x="24" y="154" class="telemetry" font-size="8.5" fill="var(--ink-muted)">' + localizedHtml("← LYRICAL / ANALOG") + '</text>' +
+            '<text x="596" y="154" text-anchor="end" class="telemetry" font-size="8.5" fill="var(--ink-muted)">' + localizedHtml("COLD / ALGORITHMIC →") + '</text>' +
+            '<text x="316" y="26" class="telemetry" font-size="8.5" fill="var(--ink-muted)">' + localizedHtml("↑ LIGHT / PAPER") + '</text>' +
+            '<text x="316" y="300" class="telemetry" font-size="8.5" fill="var(--ink-muted)">' + localizedHtml("↓ DARK / TERMINAL") + '</text>' +
             dots +
           '</svg>' +
         '</section>' +
         '<aside class="grid-cell span-5 p-5 space-y-3">' +
-          '<div class="flex justify-between border-b border-[var(--line-faint)] pb-2"><span class="telemetry text-[10.5px] text-[var(--signal-accent)]">ARCHIVE // ' + cur.id.toUpperCase() + '</span><span class="telemetry text-[10px] text-[var(--ink-muted)]">' + cur.era + '</span></div>' +
+          '<div class="flex justify-between border-b border-[var(--line-faint)] pb-2"><span class="telemetry text-[10.5px] text-[var(--signal-accent)]">' + localizedHtml("ARCHIVE") + ' // ' + cur.id.toUpperCase() + '</span><span class="telemetry text-[10px] text-[var(--ink-muted)]">' + esc(cur.era.replace('PRESENT', t('PRESENT'))) + '</span></div>' +
           '<h2 class="editorial-title text-[20px] m-0">' + esc(cur.name) + '</h2>' +
           '<div class="space-y-2.5 text-[12px] text-[var(--ink-secondary)]">' +
-            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">CORE THESIS</span>' + esc(cur.thesis) + '</div>' +
-            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">GRID &amp; LAYOUT</span>' + esc(cur.grid) + '</div>' +
-            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">TYPOGRAPHY</span>' + esc(cur.typo) + '</div>' +
-            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">MOTION SIGNATURE</span>' + esc(cur.motion) + '</div>' +
-            '<div class="p-2.5 border border-[var(--line-hairline)] bg-[var(--bg-surface)]"><span class="spec-label text-[9.5px] text-[var(--signal-accent)] block">FRONTEND TAKEAWAY</span>' + esc(cur.takeaway) + '</div>' +
+            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">' + localizedHtml("CORE THESIS") + '</span>' + localizedHtml(cur.thesis) + '</div>' +
+            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">' + localizedHtml("GRID & LAYOUT") + '</span>' + localizedHtml(cur.grid) + '</div>' +
+            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">' + localizedHtml("TYPOGRAPHY") + '</span>' + localizedHtml(cur.typo) + '</div>' +
+            '<div><span class="spec-label text-[9.5px] text-[var(--ink-primary)] block">' + localizedHtml("MOTION SIGNATURE") + '</span>' + localizedHtml(cur.motion) + '</div>' +
+            '<div class="p-2.5 border border-[var(--line-hairline)] bg-[var(--bg-surface)]"><span class="spec-label text-[9.5px] text-[var(--signal-accent)] block">' + localizedHtml("FRONTEND TAKEAWAY") + '</span>' + localizedHtml(cur.takeaway) + '</div>' +
           '</div>' +
         '</aside>';
     } else if (state.resTab === 'swiss') {
       const r = state.swissRatio, base = 14;
       const steps = ['MICRO', 'BODY', 'H3', 'H2', 'H1', 'DISPLAY'].map(function (lbl, i) {
         const px = (base * Math.pow(r, i - 1)).toFixed(1);
-        return '<div class="flex justify-between py-1.5 border-b border-[var(--line-faint)] telemetry text-[11px]"><span>' + lbl + '</span><span class="text-[var(--signal-accent)]">' + px + 'px / ' + (Number(px) / 16).toFixed(3) + 'rem</span></div>';
+        return '<div class="flex justify-between py-1.5 border-b border-[var(--line-faint)] telemetry text-[11px]"><span>' + localizedHtml(lbl) + '</span><span class="text-[var(--signal-accent)]">' + px + 'px / ' + (Number(px) / 16).toFixed(3) + 'rem</span></div>';
       }).join('');
       let colsHtml = '';
       for (let i = 0; i < state.swissCols; i++) {
@@ -1125,22 +1243,22 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       }
       mount.innerHTML =
         '<section class="grid-cell span-7 p-5 space-y-4">' +
-          '<div class="spec-label border-b border-[var(--line-faint)] pb-2">JOSEF MÜLLER-BROCKMANN MODULAR GRID CALCULATOR</div>' +
+          '<div class="spec-label border-b border-[var(--line-faint)] pb-2">' + localizedHtml("JOSEF MÜLLER-BROCKMANN MODULAR GRID CALCULATOR") + '</div>' +
           '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 telemetry text-[10px]">' +
-            '<label>COLS: <span id="swColsLbl">' + state.swissCols + '</span><input type="range" id="swCols" class="swiss-slider w-full mt-1" min="4" max="12" value="' + state.swissCols + '"/></label>' +
-            '<label>GUTTER: <span id="swGutLbl">' + state.swissGutter + '</span>px<input type="range" id="swGut" class="swiss-slider w-full mt-1" min="0" max="24" step="2" value="' + state.swissGutter + '"/></label>' +
-            '<label>BASE: ' + state.swissBase + 'px<select id="swBase" class="hairline-input telemetry text-[10px] mt-1 py-0.5"><option value="4"' + (state.swissBase === 4 ? ' selected' : '') + '>4px</option><option value="8"' + (state.swissBase === 8 ? ' selected' : '') + '>8px</option></select></label>' +
-            '<label>RATIO: ' + state.swissRatio + '<select id="swRat" class="hairline-input telemetry text-[10px] mt-1 py-0.5"><option value="1.125"' + (r === 1.125 ? ' selected' : '') + '>1.125 Maj 2nd</option><option value="1.25"' + (r === 1.25 ? ' selected' : '') + '>1.250 Maj 3rd</option><option value="1.414"' + (r === 1.414 ? ' selected' : '') + '>1.414 Aug 4th</option><option value="1.618"' + (r === 1.618 ? ' selected' : '') + '>1.618 Golden</option></select></label>' +
+            '<label>' + localizedHtml("COLS") + ': <span id="swColsLbl">' + state.swissCols + '</span><input type="range" id="swCols" class="swiss-slider w-full mt-1" min="4" max="12" value="' + state.swissCols + '"/></label>' +
+            '<label>' + localizedHtml("GUTTER") + ': <span id="swGutLbl">' + state.swissGutter + '</span>px<input type="range" id="swGut" class="swiss-slider w-full mt-1" min="0" max="24" step="2" value="' + state.swissGutter + '"/></label>' +
+            '<label>' + localizedHtml("BASE") + ': ' + state.swissBase + 'px<select id="swBase" class="hairline-input telemetry text-[10px] mt-1 py-0.5"><option value="4"' + (state.swissBase === 4 ? ' selected' : '') + '>4px</option><option value="8"' + (state.swissBase === 8 ? ' selected' : '') + '>8px</option></select></label>' +
+            '<label>' + localizedHtml("RATIO") + ': ' + state.swissRatio + '<select id="swRat" class="hairline-input telemetry text-[10px] mt-1 py-0.5"><option value="1.125"' + (r === 1.125 ? ' selected' : '') + '>' + localizedHtml("1.125 Maj 2nd") + '</option><option value="1.25"' + (r === 1.25 ? ' selected' : '') + '>' + localizedHtml("1.250 Maj 3rd") + '</option><option value="1.414"' + (r === 1.414 ? ' selected' : '') + '>' + localizedHtml("1.414 Aug 4th") + '</option><option value="1.618"' + (r === 1.618 ? ' selected' : '') + '>' + localizedHtml("1.618 Golden") + '</option></select></label>' +
           '</div>' +
           '<div id="swGridPreview" class="border border-[var(--ink-primary)] p-3 bg-[var(--bg-canvas)]" style="display:grid;grid-template-columns:repeat(' + state.swissCols + ',1fr);gap:' + state.swissGutter + 'px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent ' + (state.swissBase - 1) + 'px,var(--line-faint) ' + (state.swissBase - 1) + 'px,var(--line-faint) ' + state.swissBase + 'px);">' + colsHtml + '</div>' +
         '</section>' +
         '<aside class="grid-cell span-5 p-5 space-y-4">' +
-          '<div class="spec-label border-b border-[var(--line-faint)] pb-2">COMPUTED TYPE SCALE &amp; JAPANESE PALT ANATOMY</div>' +
+          '<div class="spec-label border-b border-[var(--line-faint)] pb-2">' + localizedHtml("COMPUTED TYPE SCALE & JAPANESE PALT ANATOMY") + '</div>' +
           '<div>' + steps + '</div>' +
           '<div class="border border-[var(--line-hairline)] p-3 space-y-2">' +
-            '<div class="telemetry text-[9.5px] text-[var(--ink-muted)]">JA PALT: OFF (FULL-WIDTH KANA)</div>' +
+            '<div class="telemetry text-[9.5px] text-[var(--ink-muted)]">' + localizedHtml("JA PALT: OFF (FULL-WIDTH KANA)") + '</div>' +
             '<div lang="ja" style="font-feature-settings:\'palt\' 0;font-size:16px;">「50秒碧落飛行」・余白と構造</div>' +
-            '<div class="telemetry text-[9.5px] text-[var(--signal-accent)]">JA PALT: ON (OPTICAL PROPORTIONAL)</div>' +
+            '<div class="telemetry text-[9.5px] text-[var(--signal-accent)]">' + localizedHtml("JA PALT: ON (OPTICAL PROPORTIONAL)") + '</div>' +
             '<div lang="ja" style="font-feature-settings:\'palt\' 1;font-size:16px;">「50秒碧落飛行」・余白と構造</div>' +
           '</div>' +
         '</aside>';
@@ -1149,28 +1267,28 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       mount.innerHTML =
         '<section class="grid-cell span-12 p-5 space-y-4">' +
           '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-faint)] pb-2">' +
-            '<span class="spec-label">LIVE PATTERN COMPARISON // STANDARD WEB UI VS EDITORIAL TECHNICAL MINIMALISM</span>' +
+            '<span class="spec-label">' + localizedHtml("LIVE PATTERN COMPARISON // STANDARD WEB UI VS EDITORIAL TECHNICAL MINIMALISM") + '</span>' +
             '<div class="flex gap-1 telemetry text-[10.5px]">' +
-              '<button type="button" class="wire-btn' + (!isEtm ? ' is-signal' : '') + '" data-etm="conv">[ STANDARD WEB UI ]</button>' +
-              '<button type="button" class="wire-btn' + (isEtm ? ' is-signal' : '') + '" data-etm="etm">[ EDITORIAL TECHNICAL MINIMALISM ]</button>' +
+              '<button type="button" class="wire-btn' + (!isEtm ? ' is-signal' : '') + '" data-etm="conv">' + localizedHtml("[ STANDARD WEB UI ]") + '</button>' +
+              '<button type="button" class="wire-btn' + (isEtm ? ' is-signal' : '') + '" data-etm="etm">' + localizedHtml("[ EDITORIAL TECHNICAL MINIMALISM ]") + '</button>' +
             '</div>' +
           '</div>' +
           (isEtm
             ? '<div class="swiss-grid border border-[var(--line-hairline)]">' +
-                '<div class="grid-cell span-4 p-4 space-y-2"><div class="flex items-center gap-2 telemetry text-[10px]"><span class="signal-dot"></span><span>01 // ZERO RADIUS CARD</span></div><div class="editorial-title text-[18px]">Hairline Surface</div><p class="text-[12px] text-[var(--ink-secondary)] m-0">1px divider, 0px radius, zero drop shadow. Hierarchy via whitespace.</p><button type="button" class="wire-btn is-signal telemetry text-[10px]">[ EXECUTE ]</button></div>' +
-                '<div class="grid-cell span-4 p-4 space-y-2"><div class="spec-label">02 // TABULAR TELEMETRY</div><div class="telemetry text-[24px]">01,154.0 KM</div><div class="telemetry text-[10px] text-[var(--ink-muted)]">FIXED-WIDTH NUMERALS PREVENT LAYOUT JITTER</div></div>' +
-                '<div class="grid-cell span-4 p-4 space-y-2"><div class="spec-label">03 // SINGLE SIGNAL HUE</div><div class="flex items-center gap-2 telemetry text-[11px]"><span class="signal-dot signal-pulse"></span><span>ACTIVE STREAM // 162 BPM</span></div><div class="text-[12px] text-[var(--ink-secondary)]">Color is reserved strictly for live state, never decoration.</div></div>' +
+                '<div class="grid-cell span-4 p-4 space-y-2"><div class="flex items-center gap-2 telemetry text-[10px]"><span class="signal-dot"></span><span>' + localizedHtml("01 // ZERO RADIUS CARD") + '</span></div><div class="editorial-title text-[18px]">' + localizedHtml("Hairline Surface") + '</div><p class="text-[12px] text-[var(--ink-secondary)] m-0">' + localizedHtml("1px divider, 0px radius, zero drop shadow. Hierarchy via whitespace.") + '</p><button type="button" class="wire-btn is-signal telemetry text-[10px]">' + localizedHtml("[ EXECUTE ]") + '</button></div>' +
+                '<div class="grid-cell span-4 p-4 space-y-2"><div class="spec-label">' + localizedHtml("02 // TABULAR TELEMETRY") + '</div><div class="telemetry text-[24px]">01,154.0 KM</div><div class="telemetry text-[10px] text-[var(--ink-muted)]">' + localizedHtml("FIXED-WIDTH NUMERALS PREVENT LAYOUT JITTER") + '</div></div>' +
+                '<div class="grid-cell span-4 p-4 space-y-2"><div class="spec-label">' + localizedHtml("03 // SINGLE SIGNAL HUE") + '</div><div class="flex items-center gap-2 telemetry text-[11px]"><span class="signal-dot signal-pulse"></span><span>' + localizedHtml("ACTIVE STREAM // 162 BPM") + '</span></div><div class="text-[12px] text-[var(--ink-secondary)]">' + localizedHtml("Color is reserved strictly for live state, never decoration.") + '</div></div>' +
               '</div>'
             : '<div class="conv-ui-demo grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-[#F9FAFB] border border-[#E5E7EB]">' +
-                '<div class="conv-card space-y-2"><span class="conv-badge">Featured</span><h3 class="text-[17px] font-semibold m-0">Rounded Drop-Shadow Card</h3><p class="text-[12px] text-[#6B7280] m-0">Heavy elevation shadows, 10px border-radius, bouncy hover scale.</p><button type="button" class="conv-btn">Get Started →</button></div>' +
-                '<div class="conv-card space-y-2"><span class="conv-badge" style="background:#FEF3C7;color:#B45309;">Metric</span><div class="text-[24px] font-bold">1,154 km</div><div class="text-[12px] text-[#6B7280]">Proportional digits shift horizontally on live updates.</div></div>' +
-                '<div class="conv-card space-y-2"><span class="conv-badge" style="background:#DCFCE7;color:#15803D;">Online</span><div class="text-[14px] font-medium">Multi-color Status Badges</div><p class="text-[12px] text-[#6B7280] m-0">Multiple competing accent hues dilute visual hierarchy.</p></div>' +
+                '<div class="conv-card space-y-2"><span class="conv-badge">' + localizedHtml("Featured") + '</span><h3 class="text-[17px] font-semibold m-0">' + localizedHtml("Rounded Drop-Shadow Card") + '</h3><p class="text-[12px] text-[#6B7280] m-0">' + localizedHtml("Heavy elevation shadows, 10px border-radius, bouncy hover scale.") + '</p><button type="button" class="conv-btn">' + localizedHtml("Get Started →") + '</button></div>' +
+                '<div class="conv-card space-y-2"><span class="conv-badge" style="background:#FEF3C7;color:#B45309;">' + localizedHtml("Metric") + '</span><div class="text-[24px] font-bold">1,154 km</div><div class="text-[12px] text-[#6B7280]">' + localizedHtml("Proportional digits shift horizontally on live updates.") + '</div></div>' +
+                '<div class="conv-card space-y-2"><span class="conv-badge" style="background:#DCFCE7;color:#15803D;">' + localizedHtml("Online") + '</span><div class="text-[14px] font-medium">' + localizedHtml("Multi-color Status Badges") + '</div><p class="text-[12px] text-[#6B7280] m-0">' + localizedHtml("Multiple competing accent hues dilute visual hierarchy.") + '</p></div>' +
               '</div>') +
           '<div class="pt-2 space-y-1.5">' +
-            '<div class="flex justify-between telemetry text-[10px] text-[var(--ink-muted)]"><span>SPEC-SHEET VIEWPORT DENSITY RATIO</span><span>45% WHITESPACE · 40% INK · 12% TELEMETRY · 3% SIGNAL</span></div>' +
+            '<div class="flex justify-between telemetry text-[10px] text-[var(--ink-muted)]"><span>' + localizedHtml("SPEC-SHEET VIEWPORT DENSITY RATIO") + '</span><span>' + localizedHtml("45% WHITESPACE · 40% INK · 12% TELEMETRY · 3% SIGNAL") + '</span></div>' +
             '<div class="flex h-[18px] border border-[var(--line-hairline)] telemetry text-[9px]">' +
-              '<div style="width:45%;background:var(--bg-canvas);" class="flex items-center justify-center border-r border-[var(--line-hairline)]">45% VOID</div>' +
-              '<div style="width:40%;background:var(--bg-surface);" class="flex items-center justify-center border-r border-[var(--line-hairline)]">40% STRUCTURAL INK</div>' +
+              '<div style="width:45%;background:var(--bg-canvas);" class="flex items-center justify-center border-r border-[var(--line-hairline)]">' + localizedHtml("45% VOID") + '</div>' +
+              '<div style="width:40%;background:var(--bg-surface);" class="flex items-center justify-center border-r border-[var(--line-hairline)]">' + localizedHtml("40% STRUCTURAL INK") + '</div>' +
               '<div style="width:12%;background:var(--line-faint);" class="flex items-center justify-center border-r border-[var(--line-hairline)]">12%</div>' +
               '<div style="width:3%;background:var(--signal-accent);color:var(--bg-canvas);" class="flex items-center justify-center">3</div>' +
             '</div>' +
@@ -1204,14 +1322,15 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     svg.appendChild(svgEl('rect', { x: 58, y: 58, width: 4, height: 4, fill: 'var(--ink-primary)' }));
     svg.setAttribute('aria-valuenow', String(val));
     const rr = $('uiRotaryReadout');
-    if (rr) rr.textContent = 'VAL ' + String(val).padStart(3, '0') + ' // ' + (deg >= 0 ? '+' : '') + Math.round(deg) + '°';
+    if (rr) rr.textContent = t('VAL') + ' ' + String(val).padStart(3, '0') + ' // ' + (deg >= 0 ? '+' : '') + Math.round(deg) + '°';
   }
 
   function renderStatusMatrix() {
     const m = $('uiStatusMatrix');
     if (!m) return;
     m.innerHTML = state.matrixStates.map(function (st, i) {
-      return '<button type="button" class="status-node telemetry" data-midx="' + i + '" data-st="' + st + '">' + String(i + 1).padStart(2, '0') + '</button>';
+      const number = String(i + 1).padStart(2, '0');
+      return '<button type="button" class="status-node telemetry" data-midx="' + i + '" data-st="' + st + '" aria-label="' + number + ' // ' + localizedHtml(st) + '">' + number + '</button>';
     }).join('');
   }
 
@@ -1242,7 +1361,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   /* =======================================================================
      14. COMMAND PALETTE (⌘K)
      ======================================================================= */
-  function getCmdItems() {
+  function getCmdItems(): CommandItem[] {
     const descriptions: Record<Sys05Workspace, string> = {
       index: '162 BPM Score & 8-Project Spec Sheet',
       geomap: 'Korea–Japan Vector Cartography',
@@ -1254,8 +1373,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       research: 'JP Web · Swiss Grid · ETM Manifesto',
       uikit: 'Precision Controls & Kinetic Motion Lab',
     };
-    return [
-      ...WORKSPACES.map((ws) => ({ g: 'WS', l: workspaceLabel(ws) + ' — ' + descriptions[ws], fn: () => setWorkspace(ws) })),
+    const workspaceItems = WORKSPACES.map((ws) => ({
+      g: 'WS',
+      l: workspaceLabel(ws, state.lang) + ' — ' + t(descriptions[ws]),
+      search: workspaceLabel(ws) + ' ' + descriptions[ws],
+      fn: () => setWorkspace(ws),
+    }));
+    const actions = [
       { g: 'HUD', l: 'Toggle Mechanical Foley SFX (M)', fn: function () { const b = $('sfxToggleBtn'); if (b) b.click(); } },
       { g: 'HUD', l: 'Toggle 1px Cursor Crosshair (C)', fn: function () { const b = $('xhairToggleBtn'); if (b) b.click(); } },
       { g: 'HUD', l: 'Toggle 12-Col Swiss Grid Overlay (G)', fn: toggleGridOverlay },
@@ -1270,6 +1394,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       { g: 'LINK', l: 'Open GitHub: github.com/joyksan ↗', fn: function () { window.open(OWNER.github, '_blank', 'noopener,noreferrer'); } },
       { g: 'LINK', l: 'Open X: @bmukna ↗', fn: function () { window.open(OWNER.x, '_blank', 'noopener,noreferrer'); } }
     ];
+    return [...workspaceItems, ...actions.map((action) => ({ ...action, l: t(action.l), search: action.l }))];
   }
 
   function openCmd() {
@@ -1285,16 +1410,16 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     const bd = $('cmdBackdrop'); if (bd) bd.classList.remove('is-open');
   }
   function renderCmdList(q: string) {
-    const qq = (q || '').trim().toLowerCase();
-    state.cmdFiltered = getCmdItems().filter(function (x) { return !qq || x.l.toLowerCase().includes(qq) || x.g.toLowerCase().includes(qq); });
+    const qq = q.trim().normalize('NFKC').toLowerCase();
+    state.cmdFiltered = getCmdItems().filter(function (x) { return !qq || [x.l, x.g, t(x.g), x.search].some((label) => label.normalize('NFKC').toLowerCase().includes(qq)); });
     state.cmdSelected = Math.min(state.cmdSelected, Math.max(0, state.cmdFiltered.length - 1));
     const cl = $('cmdList');
     if (!cl) return;
     cl.innerHTML = state.cmdFiltered.map(function (it, i) {
       return '<button type="button" class="cmd-item' + (i === state.cmdSelected ? ' is-selected' : '') + '" data-cidx="' + i + '">' +
-        '<span class="flex items-center gap-3 min-w-0"><span class="spec-label text-[10px] text-[var(--ink-muted)] w-[48px] shrink-0">' + it.g + '</span><span class="text-[12px] truncate">' + esc(it.l) + '</span></span>' +
+        '<span class="flex items-center gap-3 min-w-0"><span class="spec-label text-[10px] text-[var(--ink-muted)] w-[48px] shrink-0">' + localizedHtml(it.g) + '</span><span class="text-[12px] truncate">' + esc(it.l) + '</span></span>' +
         '<span class="cmd-ret telemetry text-[11px]">↵</span></button>';
-    }).join('') || '<div class="p-4 telemetry text-[11px] text-[var(--ink-muted)] text-center">NO MATCH</div>';
+    }).join('') || '<div class="p-4 telemetry text-[11px] text-[var(--ink-muted)] text-center">' + localizedHtml("NO MATCH") + '</div>';
   }
 
   /* =======================================================================
@@ -1450,7 +1575,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       this.classList.toggle('is-active', state.sfxOn);
       this.innerHTML = state.sfxOn ? '<span class="brk">[</span>SFX:ON<span class="brk">]</span>' : '[SFX]';
       if (state.sfxOn) { ensureAudio(); playFoley('switch'); }
-      pushToast('MECHANICAL SFX -> ' + (state.sfxOn ? 'ON' : 'OFF'), 'INFO');
+      pushToast(t('MECHANICAL SFX') + ' -> ' + t(state.sfxOn ? 'ON' : 'OFF'), 'INFO');
     });
 
     on('xhairToggleBtn', 'click', function () {
@@ -1459,13 +1584,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       this.classList.toggle('is-active', state.xhairOn);
       this.innerHTML = state.xhairOn ? '<span class="brk">[</span>XHAIR:ON<span class="brk">]</span>' : '[XHAIR]';
       playFoley('switch');
-      pushToast('1PX CROSSHAIR -> ' + (state.xhairOn ? 'ON' : 'OFF'), 'INFO');
+      pushToast(t('1PX CROSSHAIR') + ' -> ' + t(state.xhairOn ? 'ON' : 'OFF'), 'INFO');
     });
 
     on('toggleLogBtn', 'click', function () {
       state.logOpen = !state.logOpen;
       const dr = $('telemetryLogDrawer'); if (dr) dr.classList.toggle('hidden', !state.logOpen);
-      this.textContent = state.logOpen ? '[LOG ▼]' : '[LOG ▲]';
+      renderControlCopy('toggleLogBtn');
       playFoley('switch');
     });
     on('clearLogBtn', 'click', function () { state.logs = []; const l = $('eventLogList'); if (l) l.innerHTML = ''; });
@@ -1511,14 +1636,14 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     // 01 INDEX
     on('idxRunBtn', 'click', function () {
       state.heroRunning = !state.heroRunning;
-      this.textContent = state.heroRunning ? '[ PAUSE ]' : '[ RUN ]';
+      renderControlCopy('idxRunBtn');
       playFoley('switch');
     });
     on('idxAudioSyncBtn', 'click', function () {
       state.heroAudioSync = !state.heroAudioSync;
       if (state.heroAudioSync) ensureAudio();
       this.classList.toggle('is-signal', state.heroAudioSync);
-      this.textContent = state.heroAudioSync ? '[ AUDIO SYNC: ON ]' : '[ AUDIO SYNC: OFF ]';
+      renderControlCopy('idxAudioSyncBtn');
     });
     on('heroMidiSvg', 'click', function (e) {
       const cell = closestTarget(e, '[data-hrow]');
@@ -1531,11 +1656,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('idxCatBar', 'click', function (e) {
       const b = closestTarget(e, '[data-icat]'); if (!b) return;
       state.idxCat = b.getAttribute('data-icat') ?? state.idxCat;
-      root.querySelectorAll('[data-icat]').forEach(function (x) {
-        const c = x.getAttribute('data-icat') ?? '', act = c === state.idxCat;
-        x.classList.toggle('is-active', act);
-        x.innerHTML = act ? '<span class="brk">[</span>' + c + '<span class="brk">]</span>' : c;
-      });
+      renderChoiceLabels('data-icat', state.idxCat);
       playFoley('switch'); renderIndexArchive();
     });
     on('idxSearchInput', 'input', function (e) { state.idxQuery = valueOf(e); renderIndexArchive(); });
@@ -1555,13 +1676,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       const k = b.getAttribute('data-glayer') as keyof typeof state.geoLayers;
       state.geoLayers[k] = !state.geoLayers[k];
       b.classList.toggle('is-active', state.geoLayers[k]);
-      b.textContent = (state.geoLayers[k] ? '[x] ' : '[ ] ') + k.toUpperCase();
+      b.textContent = checkedLabel(state.geoLayers[k], k.toUpperCase());
       playFoley('detent'); renderGeoMap();
     });
     on('geoMeasureBtn', 'click', function () {
       state.geoMeasureOn = !state.geoMeasureOn;
       this.classList.toggle('is-signal', state.geoMeasureOn);
-      this.textContent = state.geoMeasureOn ? '[ MEASURE: ON ]' : '[ MEASURE: OFF ]';
+      renderControlCopy('geoMeasureBtn');
       const st = $('geoStage'); if (st) st.classList.toggle('is-measuring', state.geoMeasureOn);
       if (state.geoMeasureOn) { state.geoMeasurePts = []; renderGeoMeasure(); }
       playFoley('switch');
@@ -1584,7 +1705,8 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('geoMeasFromHereBtn', 'click', function () {
       const w = GEO_WAYPOINTS.find(function (x) { return x.id === state.geoSelectedId; }) || GEO_WAYPOINTS[0];
       state.geoMeasureOn = true;
-      const mb = $('geoMeasureBtn'); if (mb) { mb.classList.add('is-signal'); mb.textContent = '[ MEASURE: ON ]'; }
+      const mb = $('geoMeasureBtn'); mb?.classList.add('is-signal');
+      renderControlCopy('geoMeasureBtn');
       const st = $('geoStage'); if (st) st.classList.add('is-measuring');
       state.geoMeasurePts = [{ lat: w.lat, lon: w.lon, label: w.id }];
       renderGeoMeasure();
@@ -1709,14 +1831,14 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       if (v === 'reset') {
         root.style.removeProperty('--signal-accent');
         root.style.removeProperty('--signal-soft');
-        pushToast('ACCENT -> THEME DEFAULT', 'INFO');
+        pushToast(t('ACCENT -> THEME DEFAULT'), 'INFO');
       } else if (v && /^#[0-9A-Fa-f]{6}$/.test(v)) {
         const rr = parseInt(v.slice(1, 3), 16);
         const gg = parseInt(v.slice(3, 5), 16);
         const bb = parseInt(v.slice(5, 7), 16);
         root.style.setProperty('--signal-accent', v);
         root.style.setProperty('--signal-soft', 'rgba(' + rr + ', ' + gg + ', ' + bb + ', 0.14)');
-        pushToast('ACCENT OVERRIDE -> ' + v, 'SIGNAL');
+        pushToast(t('ACCENT OVERRIDE') + ' -> ' + v, 'SIGNAL');
       }
       playFoley('switch');
       renderTokens();
@@ -1739,10 +1861,10 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       state.audioPlaying = !state.audioPlaying;
       publishLabSignal();
       if (state.audioPlaying) ensureAudio();
-      this.textContent = state.audioPlaying ? '[ ■ STOP ]' : '[ ▶ PLAY ]';
+      renderControlCopy('labPlayBtn');
       this.classList.toggle('is-signal', !state.audioPlaying);
       playFoley('switch');
-      pushToast('SYNTH SEQUENCER -> ' + (state.audioPlaying ? 'RUNNING' : 'STOPPED'), state.audioPlaying ? 'SIGNAL' : 'INFO');
+      pushToast(t('SYNTH SEQUENCER') + ' -> ' + t(state.audioPlaying ? 'RUNNING' : 'STOPPED'), state.audioPlaying ? 'SIGNAL' : 'INFO');
     });
     on('labBpmSlider', 'input', function () {
       state.audioBpm = Number(this.value) || 162;
@@ -1770,7 +1892,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       state.audioPattern = preset.map(function (r) { return r.slice(); });
       playFoley('switch');
       renderLabSeq();
-      pushToast('SYNTH PRESET -> ' + this.value.toUpperCase(), 'INFO');
+      pushToast(t('SYNTH PRESET') + ' -> ' + t(this.value.toUpperCase()), 'INFO');
     });
     on('labClearBtn', 'click', function () {
       state.audioPattern = state.audioPattern.map(function (r) { return r.map(function () { return 0; }); });
@@ -1789,13 +1911,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('scopeModeBar', 'click', function (e) {
       const b = closestTarget(e, '[data-scope]'); if (!b) return;
       state.scopeMode = b.getAttribute('data-scope') ?? state.scopeMode;
-      root.querySelectorAll('#scopeModeBar [data-scope]').forEach(function (x) {
-        const m = x.getAttribute('data-scope');
-        const act = m === state.scopeMode;
-        const lbl = m === 'osc' ? 'OSCILLOSCOPE' : 'FFT_SPECTRUM';
-        x.classList.toggle('is-active', act);
-        x.innerHTML = act ? '<span class="brk">[</span>' + lbl + '<span class="brk">]</span>' : lbl;
-      });
+      renderChoiceLabels('data-scope', state.scopeMode, scopeLabel);
       playFoley('switch');
     });
     on('commsTopicBar', 'click', function (e) {
@@ -1811,10 +1927,10 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('cEmail', 'input', syncCommsMailto);
     on('cMsg', 'input', syncCommsMailto);
     on('cCopyBriefBtn', 'click', function () {
-      const name = $('cName')?.value.trim() || '(unspecified)';
-      const email = $('cEmail')?.value.trim() || '(unspecified)';
-      const msg = $('cMsg')?.value.trim() || '(no message)';
-      const brief = '[BMUKNA // ' + state.commsTopic + ']\nFROM: ' + name + '\nREPLY: ' + email + '\n---\n' + msg;
+      const name = $('cName')?.value.trim() || t('(unspecified)');
+      const email = $('cEmail')?.value.trim() || t('(unspecified)');
+      const msg = $('cMsg')?.value.trim() || t('(no message)');
+      const brief = '[BMUKNA // ' + t(state.commsTopic) + ']\n' + t('FROM') + ': ' + name + '\n' + t('REPLY') + ': ' + email + '\n---\n' + msg;
       playFoley('detent');
       copyText(brief, 'COMMS BRIEF COPIED');
     });
@@ -1823,12 +1939,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('tlCatBar', 'click', function (e) {
       const b = closestTarget(e, '[data-tlcat]'); if (!b) return;
       state.tlCat = b.getAttribute('data-tlcat') ?? state.tlCat;
-      root.querySelectorAll('#tlCatBar [data-tlcat]').forEach(function (x) {
-        const c = x.getAttribute('data-tlcat') ?? '';
-        const act = c === state.tlCat;
-        x.classList.toggle('is-active', act);
-        x.innerHTML = act ? '<span class="brk">[</span>' + c + '<span class="brk">]</span>' : c;
-      });
+      renderChoiceLabels('data-tlcat', state.tlCat);
       playFoley('switch');
       renderTimeline();
     });
@@ -1857,25 +1968,25 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('tsPaltBtn', 'click', function () {
       state.tsPalt = !state.tsPalt;
       this.classList.toggle('is-active', state.tsPalt);
-      this.textContent = (state.tsPalt ? '[x] ' : '[ ] ') + 'PALT_JA';
+      renderControlCopy('tsPaltBtn');
       playFoley('detent'); applyTypeSpec();
     });
     on('tsTnumBtn', 'click', function () {
       state.tsTnum = !state.tsTnum;
       this.classList.toggle('is-active', state.tsTnum);
-      this.textContent = (state.tsTnum ? '[x] ' : '[ ] ') + 'TABULAR';
+      renderControlCopy('tsTnumBtn');
       playFoley('detent'); applyTypeSpec();
     });
     on('tsZeroBtn', 'click', function () {
       state.tsZero = !state.tsZero;
       this.classList.toggle('is-active', state.tsZero);
-      this.textContent = (state.tsZero ? '[x] ' : '[ ] ') + 'SLASHED_0';
+      renderControlCopy('tsZeroBtn');
       playFoley('detent'); applyTypeSpec();
     });
     on('tsGridBtn', 'click', function () {
       state.tsGrid = !state.tsGrid;
       this.classList.toggle('is-active', state.tsGrid);
-      this.textContent = (state.tsGrid ? '[x] ' : '[ ] ') + 'BASELINE';
+      renderControlCopy('tsGridBtn');
       playFoley('detent'); applyTypeSpec();
     });
     on('tsWt', 'input', applyTypeSpec);
@@ -1886,7 +1997,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('covAccentBtn', 'click', function () {
       state.covAccent = !state.covAccent;
       this.classList.toggle('is-active', state.covAccent);
-      this.textContent = (state.covAccent ? '[x] ' : '[ ] ') + 'ACCENT';
+      renderControlCopy('covAccentBtn');
       playFoley('detent'); renderCoverPreview();
     });
     on('covDownloadBtn', 'click', function () {
@@ -1903,9 +2014,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
         downloads.add(url);
         later(function () { URL.revokeObjectURL(url); downloads.delete(url); }, 1000);
         playFoley('switch');
-        pushToast('EXPORTED -> bmukna-cover-sys05.svg', 'SIGNAL');
+        pushToast(t('EXPORTED') + ' -> bmukna-cover-sys05.svg', 'SIGNAL');
       } catch {
-        pushToast('SVG EXPORT FAILED', 'WARN');
+        pushToast(t('SVG EXPORT FAILED'), 'WARN');
       }
     });
 
@@ -1997,24 +2108,18 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
 
     on('uiFaderIn', 'input', function () {
       state.faderVal = Number(this.value) || 0;
-      const fr = $('uiFaderReadout');
-      if (fr) fr.textContent = 'GAIN ' + String(state.faderVal).padStart(3, '0') + '%';
+      renderFaderReadout();
     });
     on('uiTog2Btn', 'click', function () {
       state.tog2 = !state.tog2;
       this.classList.toggle('is-signal', state.tog2);
-      this.textContent = state.tog2 ? '[ ● ENGAGED ]' : '[ ○ STANDBY ]';
+      renderControlCopy('uiTog2Btn');
       playFoley('switch');
     });
     on('uiTog3Bar', 'click', function (e) {
       const b = closestTarget(e, '[data-t3]'); if (!b) return;
       state.tog3 = b.getAttribute('data-t3') ?? state.tog3;
-      root.querySelectorAll('#uiTog3Bar [data-t3]').forEach(function (x) {
-        const v = x.getAttribute('data-t3') ?? '';
-        const act = v === state.tog3;
-        x.classList.toggle('is-active', act);
-        x.innerHTML = act ? '<span class="brk">[</span>' + v + '<span class="brk">]</span>' : v;
-      });
+      renderChoiceLabels('data-t3', state.tog3);
       playFoley('switch');
     });
     on('uiStepDec', 'click', function () {
@@ -2032,23 +2137,12 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       b.classList.toggle('is-signal');
       playFoley('detent');
     });
-    on('uiRegexInput', 'input', function () {
-      const val = this.value || '';
-      const ok = /^[A-Z]{2,4}-[0-9]{3}$/.test(val);
-      const st = $('uiInputStatus');
-      if (st) {
-        st.textContent = ok ? 'VALID' : 'INVALID';
-        st.style.color = ok ? 'var(--signal-accent)' : '#D9381E';
-      }
-      const bytes = window.TextEncoder ? new TextEncoder().encode(val).length : val.length;
-      const ib = $('uiInputBytes');
-      if (ib) ib.textContent = String(bytes).padStart(3, '0') + ' BYTES // ' + String(val.length).padStart(3, '0') + ' CHARS';
-    });
+    on('uiRegexInput', 'input', renderInputValidation);
     on('uiToastBar', 'click', function (e) {
       const b = closestTarget(e, '[data-tkind]'); if (!b) return;
       const kind = b.getAttribute('data-tkind');
       playFoley('detent');
-      pushToast('UI_KIT DISPATCH // ' + kind, kind);
+      pushToast(t('UI_KIT DISPATCH') + ' // ' + t(kind ?? ''), kind);
     });
 
     let splitDrag = false;
@@ -2226,13 +2320,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     }
     bindEvents();
     setTheme('paper', true);
-    setLanguage('ko', true);
+    setLanguage(readSys05Locale(), true);
     syncWorkspaceFromLocation(true);
     publishLabSignal();
     renderLevelMeters();
     renderHeroMidiSvg();
     renderIndexArchive();
-    logEvent('BMUKNA // SYS.05 BOOT COMPLETE — ' + String(WORKSPACES.length).padStart(2, '0') + ' WORKSPACES ONLINE');
+    logEvent('BMUKNA // SYS.05 ' + t('BOOT COMPLETE') + ' — ' + String(WORKSPACES.length).padStart(2, '0') + ' ' + t('WORKSPACES ONLINE'));
     animate(masterLoop);
   }
 

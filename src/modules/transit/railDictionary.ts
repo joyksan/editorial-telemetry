@@ -1,5 +1,6 @@
 export const I18N = {
   ko: {
+    lines: { hakone: "하코네", enoden: "에노덴", yurikamome: "유리카모메" },
     panels: {
       map: "[ 01 / 지형 노선도 ]",
       elev: "[ 03 / 고도 · 선형 종단면도 ]",
@@ -7,11 +8,11 @@ export const I18N = {
       tel: "[ 04 / 추적 열차 텔레메트리 ]"
     },
     controls: {
-      pause: "PAUSE",
-      run: "RUN",
-      diagram: "DIAGRAM",
-      timetable: "TIMETABLE",
-      reset: "RESET",
+      pause: "일시정지",
+      run: "재개",
+      diagram: "운행선도",
+      timetable: "시간표",
+      reset: "초기화",
       allStations: "전체 역",
       dragScrub: "운행선도를 좌우로 드래그해 시각을 조절하세요",
       clickRow: "행을 클릭해 열차를 고정 추적하세요",
@@ -59,6 +60,7 @@ export const I18N = {
     }
   },
   ja: {
+    lines: { hakone: "箱根", enoden: "江ノ電", yurikamome: "ゆりかもめ" },
     panels: {
       map: "[ 01 / 地形路線図 ]",
       elev: "[ 03 / 縦断勾配・線形図 ]",
@@ -70,7 +72,7 @@ export const I18N = {
       run: "再開",
       diagram: "ダイヤ",
       timetable: "時刻表",
-      reset: "RESET",
+      reset: "リセット",
       allStations: "全駅",
       dragScrub: "ダイヤを左右ドラッグして時刻を操作",
       clickRow: "行をクリックして列車を追尾固定",
@@ -118,6 +120,7 @@ export const I18N = {
     }
   },
   en: {
+    lines: { hakone: "HAKONE", enoden: "ENODEN", yurikamome: "YURIKAMOME" },
     panels: {
       map: "[ 01 / TOPOGRAPHIC ROUTE MAP ]",
       elev: "[ 03 / ELEVATION & ALIGNMENT PROFILE ]",

@@ -34,7 +34,7 @@ body:has(.sys05-surface) {
     --map-trench: #BDD0DF;
 
     --font-sans: "Pretendard JP Variable", "Pretendard JP", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-mono: "Geist Mono", "Pretendard JP Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
     --font-spec: "Barlow Condensed", var(--font-sans);
     --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);
   }

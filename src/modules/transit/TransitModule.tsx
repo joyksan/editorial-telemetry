@@ -1,12 +1,15 @@
+import { useTelemetryStore } from "../../stores/useTelemetryStore";
+import { translateSys05 } from "../sys05/sys05Copy";
 import { InstrumentSurface } from "../../components/layout/InstrumentSurface";
 import { startTransitInstruments } from "./transitInstruments";
 import { TransitRouteCards } from "./TransitRouteCards";
 import "./transitSurface.css";
 
 function RailwayToolbar() {
+  const lang = useTelemetryStore((state) => state.lang);
   return (
     <div className="transit-toolbar">
-      <nav className="bar-group" aria-label="Railway line selector">
+      <nav className="bar-group" aria-label={translateSys05(lang, "Railway line selector")}>
         <button type="button" className="inst-btn line-btn is-active" data-line="hakone">[01: HAKONE]</button>
         <button type="button" className="inst-btn line-btn" data-line="enoden">02: ENODEN</button>
         <button type="button" className="inst-btn line-btn" data-line="yurikamome">03: YURIKAMOME</button>
@@ -25,23 +28,24 @@ function RailwayToolbar() {
 }
 
 function TopographicAndElevationPanels() {
+  const lang = useTelemetryStore((state) => state.lang);
   return (
     <div className="left-stage">
-      <section className="module-panel" aria-label="Topographic Route Map">
+      <section className="module-panel" aria-label={translateSys05(lang, "Topographic Route Map")}>
         <div className="panel-header">
           <div className="bar-group" style={{"gap":"8px"}}>
             <span id="mapPanelTitle" className="spec-label" style={{"color":"var(--ink-primary)"}}>[ 01 / HAKONE TOZAN SURVEY MAP ]</span>
             <div id="dynamicLayerBar" className="bar-group" style={{"gap":"2px"}} />
           </div>
           <div className="bar-group" style={{"gap":"3px"}}>
-            <button id="btnZoomIn" type="button" className="inst-btn inst-btn--box" title="Zoom in">[+]</button>
-            <button id="btnZoomOut" type="button" className="inst-btn inst-btn--box" title="Zoom out">[-]</button>
-            <button id="btnZoomReset" type="button" className="inst-btn inst-btn--box" title="Reset camera">[RESET]</button>
+            <button id="btnZoomIn" type="button" className="inst-btn inst-btn--box" title={translateSys05(lang, "Zoom in")}>[+]</button>
+            <button id="btnZoomOut" type="button" className="inst-btn inst-btn--box" title={translateSys05(lang, "Zoom out")}>[-]</button>
+            <button id="btnZoomReset" type="button" className="inst-btn inst-btn--box" title={translateSys05(lang, "Reset camera")}>[RESET]</button>
             <button id="btnFocusFeature" type="button" className="inst-btn inst-btn--box is-active">[FOCUS: SWITCHBACK]</button>
           </div>
         </div>
         <div id="mapStage" className="map-stage">
-          <svg id="mapSvg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-label="Interactive Topographic Railway Map">
+          <svg id="mapSvg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-label={translateSys05(lang, "Interactive Topographic Railway Map")}>
             <defs>
               <pattern id="patWaterHatch" width="10" height="6" patternUnits="userSpaceOnUse">
                 <line x1="0" y1="3" x2="10" y2="3" stroke="var(--line-faint)" strokeWidth="0.65" />
@@ -99,7 +103,7 @@ function TopographicAndElevationPanels() {
           </div>
         </div>
       </section>
-      <section className="module-panel" aria-label="Elevation and Alignment Profile">
+      <section className="module-panel" aria-label={translateSys05(lang, "Elevation and Alignment Profile")}>
         <div className="panel-header">
           <div className="bar-group" style={{"gap":"8px"}}>
             <span id="elevPanelTitle" className="spec-label" style={{"color":"var(--ink-primary)"}}>{"[ 03 / ELEVATION & ALIGNMENT PROFILE ]"}</span>
@@ -108,7 +112,7 @@ function TopographicAndElevationPanels() {
           <span id="elevHoverReadout" className="telemetry" style={{"fontSize":"10.5px","color":"var(--ink-secondary)"}}>HOVER PROFILE TO SYNC MAP</span>
         </div>
         <div id="elevationStage" className="elevation-stage">
-          <svg id="elevationSvg" viewBox="0 0 960 205" preserveAspectRatio="none" aria-label="Elevation and Alignment Profile Chart">
+          <svg id="elevationSvg" viewBox="0 0 960 205" preserveAspectRatio="none" aria-label={translateSys05(lang, "Elevation and Alignment Profile Chart")}>
             <defs>
               <pattern id="patElevHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <line x1="0" y1="0" x2="0" y2="6" stroke="var(--line-faint)" strokeWidth="0.9" />
@@ -136,9 +140,10 @@ function TopographicAndElevationPanels() {
 }
 
 function ScheduleAndInstrumentPanels() {
+  const lang = useTelemetryStore((state) => state.lang);
   return (
     <aside className="right-rail">
-      <section className="module-panel" aria-label="Schedule and Train Diagram">
+      <section className="module-panel" aria-label={translateSys05(lang, "Schedule and Train Diagram")}>
         <div className="panel-header">
           <span id="schedPanelTitle" className="spec-label" style={{"color":"var(--ink-primary)"}}>{"[ 02 / SCHEDULE & DIAGRAM ]"}</span>
           <div className="bar-group" style={{"gap":"2px"}} role="tablist">
@@ -148,8 +153,8 @@ function ScheduleAndInstrumentPanels() {
           </div>
         </div>
         <div className="schedule-body">
-          <div id="diagramWrap" className="diagram-wrap" title="Drag horizontally to scrub SIM TIME; click any diagonal trajectory to lock unit">
-            <svg id="diagramSvg" viewBox="0 0 440 430" preserveAspectRatio="none" aria-label="Train Diagram Stringline Chart" />
+          <div id="diagramWrap" className="diagram-wrap" title={translateSys05(lang, "Drag horizontally to scrub SIM TIME; click any diagonal trajectory to lock unit")}>
+            <svg id="diagramSvg" viewBox="0 0 440 430" preserveAspectRatio="none" aria-label={translateSys05(lang, "Train Diagram Stringline Chart")} />
           </div>
           <div id="timetableWrap" className="timetable-wrap">
             <div id="ttFilterStrip" className="tt-filter-strip" />
@@ -167,7 +172,7 @@ function ScheduleAndInstrumentPanels() {
           <span id="schedFooterRight" className="telemetry" style={{"fontSize":"10px","color":"var(--ink-muted)"}}>H=15M · SINGLE TRACK</span>
         </div>
       </section>
-      <section className="module-panel" aria-label="Locked Unit Telemetry and Instrument">
+      <section className="module-panel" aria-label={translateSys05(lang, "Locked Unit Telemetry and Instrument")}>
         <div className="panel-header">
           <div className="bar-group">
             <span className="status-sq" style={{"width":"4px","height":"4px"}} aria-hidden="true" />
@@ -217,7 +222,7 @@ function ScheduleAndInstrumentPanels() {
               <span id="instHeaderRight" className="telemetry" style={{"fontSize":"9.5px","color":"var(--signal-accent)"}}>PITCH +4.57°</span>
             </div>
             <div className="instrument-stage">
-              <svg id="instrumentSvg" viewBox="0 0 360 88" aria-label="Line-Specific Precision Telemetry Instrument" />
+              <svg id="instrumentSvg" viewBox="0 0 360 88" aria-label={translateSys05(lang, "Line-Specific Precision Telemetry Instrument")} />
             </div>
             <div id="sbProgressWrap" style={{"display":"none"}}>
               <div className="sb-progress-track">
@@ -232,11 +237,12 @@ function ScheduleAndInstrumentPanels() {
 }
 
 function TransitFooter() {
+  const lang = useTelemetryStore((state) => state.lang);
   return (
     <div className="sys-footer">
       <div id="footerLeft" className="telemetry" style={{"color":"var(--ink-secondary)"}}>35.2333° N, 139.1039° E // HAKONE, KANAGAWA</div>
       <div id="footerCenter" className="telemetry hide-sm" style={{"color":"var(--ink-muted)"}}>1435MM GAUGE · DC 750V · MAX 80‰ · 3 Z-SWITCHBACKS</div>
-      <div className="telemetry" style={{"color":"var(--ink-primary)"}}>TRANSIT.SYS // EDITORIAL TECHNICAL MINIMALISM</div>
+      <div className="telemetry" style={{"color":"var(--ink-primary)"}}>{translateSys05(lang, "TRANSIT.SYS // EDITORIAL TECHNICAL MINIMALISM")}</div>
     </div>
   );
 }

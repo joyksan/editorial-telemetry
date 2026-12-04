@@ -1,4 +1,5 @@
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
+import { translateSys05 } from "../sys05/sys05Copy";
 import { ARCHIVE_ENTRIES } from "../index/indexData";
 
 const routes = ARCHIVE_ENTRIES.flatMap((entry) =>
@@ -27,7 +28,7 @@ export function TransitRouteCards() {
             <article className="grid-cell transit-route-card" data-selected={selected} key={route}>
               <div className="transit-route-card__meta telemetry">
                 <span>{serial}</span>
-                <span className="spec-label">{lineageTag}</span>
+                <span className="spec-label">{translateSys05(lang, lineageTag)}</span>
               </div>
               <h3 className="editorial-title">
                 <button type="button" className="transit-route-card__select"
@@ -40,8 +41,8 @@ export function TransitRouteCards() {
               <dl className="transit-route-card__metrics">
                 {specs.map(({ label, value }) => (
                   <div key={label}>
-                    <dt className="spec-label">{label}</dt>
-                    <dd className="telemetry">{value}</dd>
+                    <dt className="spec-label">{translateSys05(lang, label)}</dt>
+                    <dd className="telemetry">{translateSys05(lang, value)}</dd>
                   </div>
                 ))}
               </dl>

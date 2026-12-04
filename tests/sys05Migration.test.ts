@@ -23,6 +23,19 @@ test("SYS.05 keeps TRANSIT third and redirects old Archive addresses", () => {
   assert.equal(workspaceFromHash("#/transit"), "transit");
 });
 
+test("all SYS.05 workspace labels can switch to Korean and Japanese without changing their numbers", () => {
+  for (const workspace of WORKSPACES) {
+    const en = workspaceLabel(workspace);
+    const ko = workspaceLabel(workspace, "ko");
+    const ja = workspaceLabel(workspace, "ja");
+    assert.match(ko, /[가-힣]/u);
+    assert.match(ja, /[ぁ-んァ-ヶ一-龯]/u);
+    assert.equal(ko.split(" ")[0], en.split(" ")[0]);
+    assert.equal(ja.split(" ")[0], en.split(" ")[0]);
+    assert.equal(workspaceFromHash(hashForWorkspace(workspace)), workspace);
+  }
+});
+
 test("the shared frame renders all eight original instrument surfaces in React", async (context) => {
   const vite = await createServer({
     appType: "custom",

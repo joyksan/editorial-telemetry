@@ -1,3 +1,6 @@
+import type { LangCode } from "../../stores/useTelemetryStore";
+import { translateSys05 } from "./sys05Copy.ts";
+
 export const WORKSPACES = ["index", "geomap", "transit", "matrix", "labsig", "timeline", "typespec", "research", "uikit"] as const;
 export type Sys05Workspace = typeof WORKSPACES[number];
 
@@ -28,8 +31,8 @@ export function workspaceNumber(workspace: Sys05Workspace) {
   return String(WORKSPACES.indexOf(workspace) + 1).padStart(2, "0");
 }
 
-export function workspaceLabel(workspace: Sys05Workspace) {
-  return `${workspaceNumber(workspace)} ${WORKSPACE_NAMES[workspace]}`;
+export function workspaceLabel(workspace: Sys05Workspace, locale: LangCode = "en") {
+  return `${workspaceNumber(workspace)} ${translateSys05(locale, WORKSPACE_NAMES[workspace])}`;
 }
 
 export function hashForWorkspace(workspace: Sys05Workspace) {

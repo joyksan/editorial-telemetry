@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTelemetryStore } from "../../../stores/useTelemetryStore";
 import { ViewfinderStage } from "../../signal/components/ViewfinderStage";
 import { SIGNAL_I18N, type SceneMode } from "../../signal/signalData";
+import { translateSys05 } from "../sys05Copy";
 import { useLabSignal } from "../sys05LabSignal";
 
 const SCENES: SceneMode[] = ["paper", "dusk", "lunar"];
@@ -13,7 +14,7 @@ export function LabViewfinder() {
 
   return (
     <div className="grid-cell span-12 lab-viewfinder">
-      <div className="lab-viewfinder-toolbar" role="group" aria-label="Viewfinder scene">
+      <div className="lab-viewfinder-toolbar" role="group" aria-label={translateSys05(lang, "Viewfinder scene")}>
         {SCENES.map((mode) => {
           const active = mode === scene;
           const label = SIGNAL_I18N[lang].scenes[mode];

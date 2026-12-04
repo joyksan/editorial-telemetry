@@ -13,7 +13,7 @@ export function Sys05Header() {
           <span className="hide-md telemetry text-[10px] text-[var(--ink-muted)]" id="phaseIndicator">PHASE 01</span>
         </div>
 
-        <nav className="workspace-nav" aria-label="Workspaces" id="workspaceNav">
+        <nav className="workspace-nav" data-copy-attrs="" aria-label="Workspaces" id="workspaceNav">
           {WORKSPACES.map((workspace) => {
             const active = workspace === "index";
             return (
@@ -36,18 +36,18 @@ export function Sys05Header() {
         <div className="flex items-center gap-1 telemetry text-[10.5px] shrink-0">
           <span className="hide-md text-[var(--ink-secondary)]" id="kstClock">00:00:00.0</span>
           <span className="hide-md text-[var(--line-hairline)]">|</span>
-          <button type="button" id="sfxToggleBtn" className="sys-btn hide-md" title="Mechanical SFX (M)">[SFX]</button>
-          <button type="button" id="xhairToggleBtn" className="sys-btn hide-md" title="1px Cursor Crosshair (C)">[XHAIR]</button>
-          <button type="button" id="gridOverlayBtn" className="sys-btn hide-md" title="12-Col Swiss Grid (G)">[GRID]</button>
-          <button type="button" id="themeCycleBtn" className="sys-btn is-active" title="Cycle Theme (T)">
+          <button type="button" id="sfxToggleBtn" className="sys-btn hide-md" data-copy-attrs="" title="Mechanical SFX (M)">[SFX]</button>
+          <button type="button" id="xhairToggleBtn" className="sys-btn hide-md" data-copy-attrs="" title="1px Cursor Crosshair (C)">[XHAIR]</button>
+          <button type="button" id="gridOverlayBtn" className="sys-btn hide-md" data-copy-attrs="" title="12-Col Swiss Grid (G)">[GRID]</button>
+          <button type="button" id="themeCycleBtn" className="sys-btn is-active" data-copy-attrs="" title="Cycle Theme (T)">
             <span className="brk">[</span><span id="themeLabel">PAPER</span><span className="brk">]</span>
           </button>
-          <div className="flex items-center" id="langSwitcher" role="group" aria-label="Language">
-            <button type="button" className="sys-btn is-active" data-lang="ko"><span className="brk">[</span>KO<span className="brk">]</span></button>
-            <button type="button" className="sys-btn" data-lang="ja">JA</button>
-            <button type="button" className="sys-btn" data-lang="en">EN</button>
+          <div className="flex items-center" id="langSwitcher" role="group" data-copy-attrs="" aria-label="Language">
+            <button type="button" className="sys-btn is-active" data-lang="ko" lang="ko" aria-label="한국어" aria-pressed="true"><span className="brk">[</span>KO<span className="brk">]</span></button>
+            <button type="button" className="sys-btn" data-lang="ja" lang="ja" aria-label="日本語" aria-pressed="false">JA</button>
+            <button type="button" className="sys-btn" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
           </div>
-          <button type="button" id="cmdOpenBtn" className="wire-btn telemetry text-[10px] py-0.5 px-2" title="Command Palette (⌘K)">[⌘K]</button>
+          <button type="button" id="cmdOpenBtn" className="wire-btn telemetry text-[10px] py-0.5 px-2" data-copy-attrs="" title="Command Palette (⌘K)">[⌘K]</button>
         </div>
       </header>
     </div>
@@ -59,8 +59,8 @@ export function Sys05Footer() {
     <>
       <div id="telemetryLogDrawer" className="grid-cell hidden border-t border-[var(--line-hairline)] px-4 py-2 bg-[var(--bg-surface)]">
         <div className="flex items-center justify-between mb-1 telemetry text-[10px] text-[var(--ink-muted)]">
-          <span>LIVE TELEMETRY STREAM // BMUKNA SYS.05</span>
-          <button type="button" id="clearLogBtn" className="sys-btn text-[10px]">[CLEAR]</button>
+          <span data-copy="">LIVE TELEMETRY STREAM // BMUKNA SYS.05</span>
+          <button type="button" id="clearLogBtn" className="sys-btn text-[10px]" data-copy="">[CLEAR]</button>
         </div>
         <div id="eventLogList" className="telemetry text-[10.5px] text-[var(--ink-secondary)] max-h-[104px] overflow-y-auto space-y-0.5"></div>
       </div>
@@ -74,7 +74,7 @@ export function Sys05Footer() {
           <a href="https://github.com/joyksan" target="_blank" rel="noopener noreferrer" className="sys-btn p-0">GITHUB ↗</a>
           <a href="https://x.com/bmukna?s=11&amp;t=whwe7JtQq8pyQFygA9I2qA" target="_blank" rel="noopener noreferrer" className="sys-btn p-0">X (@BMUKNA) ↗</a>
           <button type="button" className="sys-btn p-0 text-[var(--ink-primary)]" data-copy-email="">JOYKSAN@GMAIL.COM</button>
-          <a href="mailto:joyksan@gmail.com" className="sys-btn p-0">MAILTO ↗</a>
+          <a href="mailto:joyksan@gmail.com" className="sys-btn p-0" data-copy="">MAILTO ↗</a>
           <button type="button" id="footerCmdBtn" className="sys-btn p-0 text-[var(--signal-accent)]">[⌘K]</button>
         </div>
       </footer>
@@ -101,11 +101,11 @@ export function Sys05Overlays() {
       <div id="scanWipeOverlay" aria-hidden="true"></div>
 
       {/* COMMAND PALETTE MODAL (⌘K / Ctrl+K) */}
-      <div id="cmdBackdrop" className="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div id="cmdBackdrop" className="cmd-backdrop" role="dialog" aria-modal="true" data-copy-attrs="" aria-label="Command Palette">
         <div className="cmd-modal">
           <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--line-hairline)]">
             <span className="signal-dot"></span>
-            <input type="text" id="cmdInput" className="bg-transparent border-none text-[var(--ink-primary)] telemetry text-[12px] w-full focus:outline-none" placeholder="Search workspace, theme, language, or action..." autoComplete="off" />
+            <input type="text" id="cmdInput" className="bg-transparent border-none text-[var(--ink-primary)] telemetry text-[12px] w-full focus:outline-none" data-copy-attrs="" placeholder="Search workspace, theme, language, or action..." autoComplete="off" />
             <span className="telemetry text-[10px] text-[var(--ink-muted)]">[ESC]</span>
           </div>
           <div id="cmdList" className="overflow-y-auto flex-1"></div>
