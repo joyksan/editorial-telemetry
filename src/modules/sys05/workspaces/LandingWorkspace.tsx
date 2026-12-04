@@ -10,17 +10,17 @@ const SCENES = ["paper", "dusk", "lunar"] as const;
 
 const INTRO = {
   ko: {
-    title: "여백 위의\n정밀한 신호",
+    title: ["여백 위의", "정밀한 신호"],
     description: "1px 스위스 그리드에 계측값, 지도, 악보를 배치합니다. 색은 활성 신호와 조작 상태를 표시합니다.",
     lineage: "디자인 계보",
   },
   ja: {
-    title: "余白に\n精密な信号を",
+    title: ["余白に", "精密な信号を"],
     description: "1pxのスイスグリッドに計測値、地図、楽譜を配置。色で稼働中の信号と操作状態を示します。",
     lineage: "デザインの系譜",
   },
   en: {
-    title: "Precision\nin open space",
+    title: ["Precision", "in open space"],
     description: "Telemetry, maps, and scores on a 1px Swiss grid. Color marks live signals and interaction states.",
     lineage: "Design lineage",
   },
@@ -30,10 +30,19 @@ export function LandingWorkspace() {
   const lang = useTelemetryStore((state) => state.lang);
   const readout = useLabSignal();
   const [scene, setScene] = useState<SceneMode>("paper");
+  const [composing, setComposing] = useState(true);
   const text = INTRO[lang];
 
   return (
-    <section id="ws-home" className="swiss-grid workspace-view landing-workspace is-active" aria-labelledby="landingTitle">
+    <section
+      id="ws-home"
+      className="swiss-grid workspace-view landing-workspace is-active"
+      aria-labelledby="landingTitle"
+      data-compose={composing ? "" : undefined}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "landing-register") setComposing(false);
+      }}
+    >
       <div className="grid-cell span-12">
         <ViewfinderStage
           scene={scene}
@@ -57,7 +66,10 @@ export function LandingWorkspace() {
           heading={
             <>
               <span className="viewfinder__track telemetry-num" lang="en">EDITORIAL TECHNICAL MINIMALISM</span>
-              <h1 id="landingTitle">{text.title}</h1>
+              <h1 id="landingTitle">
+                <span className="landing-title-line"><span>{text.title[0]}</span></span>{" "}
+                <span className="landing-title-line"><span>{text.title[1]}</span></span>
+              </h1>
               <p>{text.description}</p>
               <a className="wire-btn landing-enter telemetry" href={hashForWorkspace("index")} lang="en">
                 {workspaceLabel("index")} <span aria-hidden="true">→</span>

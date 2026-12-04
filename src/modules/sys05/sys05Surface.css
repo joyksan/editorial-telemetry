@@ -347,13 +347,15 @@ body:has(.sys05-surface) {
   }
   .landing-workspace .viewfinder__heading {
     width: min(42%, 34rem);
-    font-family: var(--font-sans);
+    font-family: var(--font-pretendard), system-ui, sans-serif;
   }
   .landing-workspace .viewfinder__heading h1 {
     font-size: clamp(2.3rem, 4.8vw, 4.85rem);
     margin-block: 12px 10px;
-    white-space: pre-line;
   }
+  .landing-title-line,
+  .landing-title-line > span { display: block; }
+  .landing-title-line { overflow: clip; }
   .landing-workspace .viewfinder__heading p {
     max-width: 36ch;
     font-size: 14px;
@@ -420,14 +422,37 @@ body:has(.sys05-surface) {
     list-style: none;
     color: var(--ink-secondary);
   }
-  .landing-workspace.is-active .viewfinder__figure,
-  .landing-workspace.is-active .viewfinder__heading > * {
-    animation: sys05-staggerReveal 240ms var(--ease-precision) both;
+  .landing-workspace .viewfinder[data-scene="paper"] .viewfinder__figure { animation: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-workspace[data-compose].is-active .viewfinder::before {
+      content: "";
+      position: absolute;
+      inset-block: 55px 54px;
+      inset-inline-start: 43%;
+      width: 1px;
+      background: var(--vf-rule);
+      pointer-events: none;
+      transform-origin: top;
+      animation: landing-register 640ms var(--ease-precision) both;
+    }
+    .landing-workspace[data-compose].is-active .viewfinder .viewfinder__figure {
+      animation: landing-plate 450ms var(--ease-precision) 150ms both;
+    }
+    .landing-workspace[data-compose].is-active .landing-title-line > span {
+      animation: landing-typeset 390ms var(--ease-precision) 95ms both;
+    }
+    .landing-workspace[data-compose].is-active .landing-title-line + .landing-title-line > span {
+      animation-delay: 160ms;
+    }
+    .landing-workspace[data-compose].is-active :is(.viewfinder__track, .viewfinder__heading p, .landing-lineage__copy) {
+      animation: landing-ink 180ms ease-out both;
+    }
+    .landing-workspace[data-compose].is-active .viewfinder__heading p { animation-delay: 290ms; }
+    .landing-workspace[data-compose].is-active .landing-lineage__copy { animation-delay: 395ms; }
+    @media (max-width: 639px) {
+      .landing-workspace[data-compose].is-active .viewfinder::before { inset-inline-start: 9px; }
+    }
   }
-  .landing-workspace.is-active .viewfinder__figure,
-  .landing-workspace.is-active .viewfinder__heading > h1 { animation-delay: 35ms; }
-  .landing-workspace.is-active .viewfinder__heading > p { animation-delay: 70ms; }
-  .landing-workspace.is-active .landing-enter { animation-delay: 105ms; }
 
   .ws-tab {
     background: transparent;
@@ -532,6 +557,7 @@ body:has(.sys05-surface) {
   .workspace-title { padding: 12px 16px; }
   .workspace-title .spec-label { margin: 0; line-height: 14px; }
   .workspace-view.is-active > * { animation: sys05-staggerReveal 240ms var(--ease-precision) both; }
+  .workspace-view.landing-workspace.is-active > * { animation-name: none; }
   .workspace-view.is-active > :nth-child(2 of :not(.workspace-title)) { animation-delay: 35ms; }
   .workspace-view.is-active > :nth-child(3 of :not(.workspace-title)) { animation-delay: 70ms; }
   .workspace-view.is-active > :nth-child(4 of :not(.workspace-title)) { animation-delay: 105ms; }
@@ -721,9 +747,26 @@ body:has(.sys05-surface) {
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-    .landing-workspace.is-active :is(.viewfinder__figure, .viewfinder__heading > *) { animation: none; }
   }
 }
+
+@keyframes landing-register {
+  0% { transform: scaleY(0); opacity: .65; }
+  55% { transform: scaleY(1); opacity: .6; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+@keyframes landing-typeset {
+  from { transform: translateY(103%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes landing-plate {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes landing-ink { from { opacity: 0; } to { opacity: 1; } }
 
 @keyframes sys05-scanWipe {
   0%   { transform: translateY(0vh); opacity: 0.9; }
