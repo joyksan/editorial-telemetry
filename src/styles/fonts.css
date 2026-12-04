@@ -1,0 +1,48 @@
+/* Common UI glyphs from Pretendard JP v1.3.9. The full font covers other input. */
+@font-face {
+  font-family: "Editorial Telemetry Sans";
+  src: url("../assets/fonts/editorial-telemetry-sans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 45 930;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../assets/fonts/pretendard-jp-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 45 930;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../assets/fonts/geist-mono-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../assets/fonts/barlow-condensed-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../assets/fonts/barlow-condensed-500.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../assets/fonts/barlow-condensed-600.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+}

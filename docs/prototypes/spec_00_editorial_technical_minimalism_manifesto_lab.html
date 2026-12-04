@@ -1,0 +1,2665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPEC.00 // Editorial Technical Minimalism</title>
+
+  <!-- Preconnect for Typography CDNs -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <!-- Pretendard JP Variable (Dynamic Subset for KO / JA / EN unified baseline) -->
+  <link
+    rel="stylesheet"
+    as="style"
+    crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-jp-dynamic-subset.min.css"
+  />
+
+  <!-- Geist Mono (Telemetry) & Barlow Condensed (Spec Labels) -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Geist+Mono:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN for responsive layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* =========================================================================
+       00. DESIGN TOKENS — EDITORIAL TECHNICAL MINIMALISM
+       Derived from Symmetori's "50秒碧落飛行", Minimal FUI, Swiss Neo-Grid
+       ========================================================================= */
+    :root {
+      /* Palette: Off-white Paper & Charcoal Ink (Strictly no pure #000000) */
+      --bg-canvas: #F4F4F2;
+      --bg-surface: #ECECE9;
+      --ink-primary: #222222;
+      --ink-secondary: #6E6E6B;
+      --ink-muted: #9E9E9A;
+      --line-hairline: #D4D4D0;
+      --signal-accent: #1E88E5; /* Live signals, playhead, active dots ONLY */
+
+      /* Typography */
+      --font-sans: "Pretendard JP Variable", "Pretendard JP", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-spec: "Barlow Condensed", var(--font-sans);
+
+      /* Geometry & Motion */
+      --radius-none: 0px;
+      --border-thin: 1px solid var(--line-hairline);
+      --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Enforce strict 0px geometry and zero drop shadows globally */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      box-shadow: none !important;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      line-height: 1.6;
+      letter-spacing: -0.015em;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* =========================================================================
+       01. TYPOGRAPHY GRAMMAR & MULTILINGUAL RULES
+       ========================================================================= */
+    :lang(ja) {
+      word-break: normal;
+      overflow-wrap: anywhere;
+      font-feature-settings: "palt" 1;
+      letter-spacing: 0.02em;
+    }
+
+    .telemetry {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums slashed-zero;
+      font-feature-settings: "tnum" 1, "zero" 1;
+      letter-spacing: -0.02em;
+    }
+
+    .spec-label {
+      font-family: var(--font-spec);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      color: var(--ink-secondary);
+    }
+
+    .editorial-title {
+      font-family: var(--font-sans);
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+      color: var(--ink-primary);
+    }
+
+    .micro-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--ink-secondary);
+    }
+
+    /* =========================================================================
+       02. 1PX SWISS SHELL ARCHITECTURE (GAP-DRIVEN HAIRLINES — ZERO DOUBLE LINES)
+       ========================================================================= */
+    .viewport-frame {
+      width: 100%;
+      padding: 0;
+      background-color: var(--bg-canvas);
+    }
+
+    @media (min-width: 1480px) {
+      .viewport-frame {
+        padding: 20px 20px 32px 20px;
+      }
+    }
+
+    .swiss-shell {
+      position: relative;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      background-color: var(--line-hairline);
+      border: 1px solid var(--line-hairline);
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 1px;
+    }
+
+    .grid-cell {
+      background-color: var(--bg-canvas);
+      position: relative;
+    }
+
+    .subgrid-hairline {
+      background-color: var(--line-hairline);
+      display: grid;
+      gap: 1px;
+    }
+
+    /* X-Ray 12-Column Coordinate Overlay */
+    .xray-overlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 1px;
+      opacity: 0;
+      transition: opacity 160ms var(--ease-precision);
+    }
+
+    .xray-overlay.is-active {
+      opacity: 1;
+    }
+
+    .xray-col {
+      border-right: 1px dashed rgba(30, 136, 229, 0.28);
+      border-left: 1px dashed rgba(30, 136, 229, 0.12);
+      background-color: rgba(30, 136, 229, 0.025);
+      position: relative;
+    }
+
+    .xray-col-tag {
+      position: sticky;
+      top: 46px;
+      display: inline-block;
+      padding: 2px 4px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--signal-accent);
+      background-color: rgba(244, 244, 242, 0.9);
+      border-bottom: 1px solid rgba(30, 136, 229, 0.3);
+      border-right: 1px solid rgba(30, 136, 229, 0.3);
+    }
+
+    /* =========================================================================
+       03. STICKY TOP TELEMETRY BAR
+       ========================================================================= */
+    .telemetry-bar {
+      grid-column: 1 / -1;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      min-height: 40px;
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--line-hairline);
+      /* Pull down 1px so sticky border merges cleanly with grid gap */
+      margin-bottom: -1px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+    }
+
+    .signal-dot {
+      width: 4px;
+      height: 4px;
+      background-color: var(--signal-accent);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .signal-dot--pulse {
+      animation: signalPulse 1.6s steps(2, end) infinite;
+    }
+
+    @keyframes signalPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.22; }
+    }
+
+    /* Crisp instrument button — zero border radius, invert or bracket active */
+    .inst-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 4px 6px;
+      margin: 0;
+      cursor: pointer;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      transition: color 120ms var(--ease-precision), background-color 120ms var(--ease-precision);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 28px;
+      white-space: nowrap;
+    }
+
+    .inst-btn:hover {
+      color: var(--ink-primary);
+      background-color: var(--bg-surface);
+    }
+
+    .inst-btn:focus-visible {
+      outline: 1px solid var(--signal-accent);
+      outline-offset: -1px;
+    }
+
+    .inst-btn.is-active {
+      color: var(--signal-accent);
+    }
+
+    .inst-btn--bordered {
+      border: 1px solid var(--line-hairline);
+      padding: 5px 9px;
+      background-color: var(--bg-canvas);
+    }
+
+    .inst-btn--bordered:hover {
+      background-color: var(--ink-primary);
+      color: var(--bg-canvas);
+      border-color: var(--ink-primary);
+    }
+
+    .inst-btn--bordered.is-active {
+      border-color: var(--signal-accent);
+      color: var(--signal-accent);
+      background-color: var(--bg-canvas);
+    }
+
+    /* Digital step flash when phase changes */
+    .phase-step-flash {
+      animation: digitalStepFlash 140ms steps(2, end);
+    }
+
+    @keyframes digitalStepFlash {
+      0% { opacity: 0.15; }
+      100% { opacity: 1; }
+    }
+
+    /* =========================================================================
+       04. SECTION LAYOUTS & INTERACTION STATES
+       ========================================================================= */
+    .col-span-full { grid-column: 1 / -1; }
+    .col-hero-left { grid-column: 1 / 9; }
+    .col-hero-right { grid-column: 9 / -1; }
+
+    .axioms-grid {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1px;
+      background-color: var(--line-hairline);
+    }
+
+    .axiom-card {
+      background-color: var(--bg-canvas);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 250px;
+      transition: background-color 140ms var(--ease-precision);
+    }
+
+    .axiom-card:hover {
+      background-color: var(--bg-surface);
+    }
+
+    .axiom-dot {
+      width: 4px;
+      height: 4px;
+      background-color: var(--line-hairline);
+      transition: background-color 120ms var(--ease-precision);
+    }
+
+    .axiom-card:hover .axiom-dot {
+      background-color: var(--signal-accent);
+    }
+
+    /* Swatch row */
+    .swatch-row {
+      display: grid;
+      grid-template-columns: 18px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background-color: var(--bg-canvas);
+      cursor: pointer;
+      transition: background-color 120ms var(--ease-precision);
+      width: 100%;
+      text-align: left;
+      border: none;
+    }
+
+    .swatch-row:hover {
+      background-color: var(--bg-surface);
+    }
+
+    .swatch-chip {
+      width: 14px;
+      height: 14px;
+      border: 1px solid var(--line-hairline);
+      flex-shrink: 0;
+    }
+
+    /* Optical Typography Baseline Guides */
+    .specimen-stage {
+      position: relative;
+      background-color: var(--bg-canvas);
+      border-top: 1px solid var(--line-hairline);
+      border-bottom: 1px solid var(--line-hairline);
+      padding: 36px 20px;
+      overflow: hidden;
+      min-height: 168px;
+      display: flex;
+      align-items: center;
+    }
+
+    .specimen-line-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      line-height: 1.25;
+      font-size: clamp(1.35rem, 2.5vw, 2.15rem);
+      transition: font-family 100ms steps(1);
+    }
+
+    .optical-guides {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 160ms var(--ease-precision);
+    }
+
+    .optical-guides.is-visible {
+      opacity: 1;
+    }
+
+    .guide-line {
+      position: absolute;
+      left: -20px;
+      right: -999px;
+      height: 1px;
+      border-top: 1px dashed rgba(110, 110, 107, 0.45);
+    }
+
+    .guide-line--baseline {
+      border-top: 1px solid rgba(30, 136, 229, 0.78);
+    }
+
+    .guide-tag {
+      position: absolute;
+      left: 0;
+      top: -11px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      background: var(--bg-canvas);
+      padding: 0 3px;
+    }
+
+    .guide-line--baseline .guide-tag {
+      color: var(--signal-accent);
+    }
+
+    /* Motion Comparator Tracks */
+    .motion-track {
+      position: relative;
+      height: 1px;
+      background-color: var(--line-hairline);
+      width: 100%;
+      margin: 14px 0 6px 0;
+    }
+
+    .motion-track::before,
+    .motion-track::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      width: 1px;
+      height: 7px;
+      background-color: var(--ink-muted);
+    }
+
+    .motion-track::before { left: 0; }
+    .motion-track::after { right: 0; }
+
+    .motion-dot {
+      position: absolute;
+      top: -3px;
+      left: 0;
+      width: 7px;
+      height: 7px;
+      transform: translateX(0);
+    }
+
+    .motion-dot--precision { background-color: var(--signal-accent); }
+    .motion-dot--step { background-color: var(--ink-primary); }
+    .motion-dot--bounce { background-color: var(--ink-muted); }
+
+    @keyframes movePrecision {
+      0% { left: 0%; }
+      100% { left: calc(100% - 7px); }
+    }
+
+    @keyframes moveBounceRejected {
+      0% { left: 0%; }
+      42% { left: calc(100% - 7px); }
+      58% { left: calc(78% - 7px); }
+      74% { left: calc(100% - 7px); }
+      85% { left: calc(91% - 7px); }
+      94% { left: calc(100% - 7px); }
+      100% { left: calc(100% - 7px); }
+    }
+
+    .anim-precision {
+      animation: movePrecision 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .anim-step {
+      animation: movePrecision 820ms steps(6, end) forwards;
+    }
+
+    .anim-bounce {
+      animation: moveBounceRejected 820ms linear forwards;
+    }
+
+    /* =========================================================================
+       05. SPEC SHEET ARCHIVE TABLE & 7-SEGMENT SIGNAL METER
+       ========================================================================= */
+    .archive-row-header,
+    .archive-row-btn {
+      display: grid;
+      grid-template-columns: 76px minmax(180px, 2.2fr) 136px minmax(150px, 1.2fr) 112px;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 20px;
+      width: 100%;
+      text-align: left;
+      background-color: var(--bg-canvas);
+      border: none;
+    }
+
+    .archive-row-btn {
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-precision);
+    }
+
+    .archive-row-btn:hover,
+    .archive-row-btn[aria-expanded="true"] {
+      background-color: var(--bg-surface);
+    }
+
+    .row-active-dot {
+      width: 4px;
+      height: 4px;
+      background-color: transparent;
+      display: inline-block;
+      transition: background-color 100ms var(--ease-precision);
+    }
+
+    .archive-row-btn:hover .row-active-dot,
+    .archive-row-btn[aria-expanded="true"] .row-active-dot {
+      background-color: var(--signal-accent);
+    }
+
+    /* 7-segment thin signal level meter */
+    .level-meter {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 12px;
+    }
+
+    .level-seg {
+      width: 3px;
+      height: 10px;
+      background-color: var(--line-hairline);
+      transition: background-color 90ms var(--ease-precision), transform 120ms var(--ease-precision);
+    }
+
+    .level-seg.is-filled {
+      background-color: var(--ink-primary);
+    }
+
+    .archive-row-btn:hover .level-seg.is-filled,
+    .archive-row-btn[aria-expanded="true"] .level-seg.is-filled {
+      background-color: var(--signal-accent);
+    }
+
+    /* Sequential wave on row hover */
+    .archive-row-btn:hover .level-seg.is-filled {
+      animation: segPulse 280ms var(--ease-precision) both;
+    }
+
+    .archive-row-btn:hover .level-seg:nth-child(1) { animation-delay: 0ms; }
+    .archive-row-btn:hover .level-seg:nth-child(2) { animation-delay: 28ms; }
+    .archive-row-btn:hover .level-seg:nth-child(3) { animation-delay: 56ms; }
+    .archive-row-btn:hover .level-seg:nth-child(4) { animation-delay: 84ms; }
+    .archive-row-btn:hover .level-seg:nth-child(5) { animation-delay: 112ms; }
+    .archive-row-btn:hover .level-seg:nth-child(6) { animation-delay: 140ms; }
+    .archive-row-btn:hover .level-seg:nth-child(7) { animation-delay: 168ms; }
+
+    @keyframes segPulse {
+      0% { transform: scaleY(0.25); opacity: 0.4; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Inline Technical Spec Drawer */
+    .archive-drawer {
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--line-hairline);
+      padding: 20px 20px 22px 20px;
+      display: none;
+    }
+
+    .archive-drawer.is-open {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 20px;
+      animation: drawerReveal 180ms var(--ease-precision);
+    }
+
+    @keyframes drawerReveal {
+      0% { opacity: 0; transform: translateY(-3px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .code-spec-block {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--line-hairline);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink-primary);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+
+    /* =========================================================================
+       06. CANVAS STYLING & RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    .canvas-stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 232px;
+      background-color: var(--bg-canvas);
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .canvas-stage-wrap canvas,
+    .osc-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .osc-wrap {
+      width: 100%;
+      height: 48px;
+      background-color: var(--bg-canvas);
+      position: relative;
+    }
+
+    /* Tablet & Mobile Adaptation */
+    @media (max-width: 1024px) {
+      .col-hero-left,
+      .col-hero-right {
+        grid-column: 1 / -1;
+      }
+
+      .axioms-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      /* Prevent orphan gray void on 5th item in 2-col grid */
+      .axioms-grid .axiom-card:last-child {
+        grid-column: 1 / -1;
+        min-height: 180px;
+      }
+
+      .archive-drawer.is-open {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .telemetry-bar {
+        flex-wrap: wrap;
+        padding: 6px 12px;
+        gap: 6px;
+      }
+
+      .axioms-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .axioms-grid .axiom-card:last-child {
+        grid-column: auto;
+      }
+
+      .archive-row-header {
+        display: none;
+      }
+
+      .archive-row-btn {
+        grid-template-columns: 64px 1fr auto;
+        grid-template-rows: auto auto;
+        padding: 14px 16px;
+        gap: 6px 10px;
+      }
+
+      .archive-col-cat {
+        grid-column: 2 / 3;
+      }
+
+      .archive-col-metric {
+        display: none;
+      }
+
+      .archive-col-level {
+        grid-column: 3 / 4;
+        grid-row: 1 / 3;
+        align-self: center;
+      }
+
+      .canvas-stage-wrap {
+        height: 196px;
+      }
+    }
+
+    /* Respect user reduced motion preference */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .signal-dot--pulse,
+      .archive-row-btn:hover .level-seg.is-filled {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="viewport-frame">
+    <!-- 12-Column 1px Hairline Swiss Shell -->
+    <div id="swissShell" class="swiss-shell">
+
+      <!-- X-RAY 12-Column Coordinate Overlay (Hidden by default) -->
+      <div id="xrayOverlay" class="xray-overlay" aria-hidden="true">
+        <div class="xray-col"><span class="xray-col-tag">01</span></div>
+        <div class="xray-col"><span class="xray-col-tag">02</span></div>
+        <div class="xray-col"><span class="xray-col-tag">03</span></div>
+        <div class="xray-col"><span class="xray-col-tag">04</span></div>
+        <div class="xray-col"><span class="xray-col-tag">05</span></div>
+        <div class="xray-col"><span class="xray-col-tag">06</span></div>
+        <div class="xray-col"><span class="xray-col-tag">07</span></div>
+        <div class="xray-col"><span class="xray-col-tag">08</span></div>
+        <div class="xray-col"><span class="xray-col-tag">09</span></div>
+        <div class="xray-col"><span class="xray-col-tag">10</span></div>
+        <div class="xray-col"><span class="xray-col-tag">11</span></div>
+        <div class="xray-col"><span class="xray-col-tag">12</span></div>
+      </div>
+
+      <!-- ===================================================================
+           01. STICKY TOP TELEMETRY BAR (40px, 12 COLS)
+           =================================================================== -->
+      <header class="telemetry-bar" role="banner">
+        <!-- Left: Status Dot + System Identifier -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="signal-dot signal-dot--pulse" aria-hidden="true"></span>
+          <span class="telemetry text-[11px] font-medium tracking-tight text-[#222222] truncate">
+            SPEC.00 <span class="text-[#9E9E9A]">//</span>
+            <span class="hidden sm:inline">EDITORIAL TECHNICAL MINIMALISM</span>
+            <span class="sm:hidden">ETM.SYS</span>
+          </span>
+        </div>
+
+        <!-- Center: Scroll-Linked Phase Readout -->
+        <div class="hidden lg:flex items-center gap-2">
+          <span class="spec-label text-[11px]" id="phaseIndicator">PHASE 01: SIGNAL STAGE</span>
+        </div>
+
+        <!-- Right: Live Clock, X-Ray, Web Audio, Language Switcher -->
+        <div class="flex items-center gap-1 sm:gap-2 flex-wrap justify-end">
+          <span id="liveClock" class="telemetry text-[11px] text-[#6E6E6B] pr-1 hidden md:inline">00:00:00.0</span>
+
+          <button
+            id="btnXray"
+            type="button"
+            class="inst-btn"
+            aria-pressed="false"
+            title="Toggle 12-column Swiss Grid coordinate overlay"
+          >[X-RAY]</button>
+
+          <button
+            id="btnAudio"
+            type="button"
+            class="inst-btn"
+            aria-pressed="false"
+            title="Toggle Web Audio precision signal synthesis"
+          >[AUDIO: OFF]</button>
+
+          <div class="flex items-center border-l border-[#D4D4D0] pl-1 sm:pl-2 ml-0.5" role="group" aria-label="Language selector">
+            <button type="button" class="inst-btn lang-btn is-active" data-lang="ko">[KO]</button>
+            <span class="text-[#D4D4D0] text-[10px] select-none">|</span>
+            <button type="button" class="inst-btn lang-btn" data-lang="ja">JA</button>
+            <span class="text-[#D4D4D0] text-[10px] select-none">|</span>
+            <button type="button" class="inst-btn lang-btn" data-lang="en">EN</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ===================================================================
+           02. SECTION 01 — HERO SIGNAL STAGE (8:4 ASYMMETRIC SPLIT)
+           =================================================================== -->
+      <section
+        id="phase-signal"
+        data-phase-key="p1"
+        class="grid-cell col-hero-left flex flex-col justify-between p-5 sm:p-7 lg:p-9 min-h-[540px] lg:min-h-[610px]"
+        aria-label="Hero Signal Stage"
+      >
+        <!-- Top Notation Strip -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D4D4D0]">
+            <div class="flex items-center gap-2">
+              <span class="signal-dot" aria-hidden="true"></span>
+              <span class="spec-label" data-i18n="hero.stageLabel">01 / LIVE SIGNAL NOTATION — 클릭하여 노트 배치</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="telemetry text-[11px] text-[#6E6E6B]">
+                CHORD: <strong id="activeChordReadout" class="font-medium text-[#1E88E5]">Fmaj7</strong>
+              </span>
+              <span id="hoverPitchReadout" class="telemetry text-[11px] text-[#9E9E9A] hidden sm:inline">STEP -- / --</span>
+              <button id="btnResetNotes" type="button" class="inst-btn text-[10px]" data-i18n="hero.resetBtn">[RESET]</button>
+              <button id="btnClearNotes" type="button" class="inst-btn text-[10px]" data-i18n="hero.clearBtn">[CLEAR]</button>
+            </div>
+          </div>
+
+          <!-- Interactive MIDI Signal Notation Canvas (Symmetori "50秒碧落飛行" Inspired) -->
+          <div class="canvas-stage-wrap mt-2" id="midiWrap">
+            <canvas id="midiCanvas" aria-label="Interactive MIDI Signal Notation Stage"></canvas>
+          </div>
+
+          <!-- Chord Bar Progression Strip -->
+          <div class="grid grid-cols-4 border-t border-[#D4D4D0] pt-2 mt-1">
+            <div class="chord-cell telemetry text-[11px] text-[#9E9E9A] transition-colors" data-bar="0">01 // Fmaj7</div>
+            <div class="chord-cell telemetry text-[11px] text-[#9E9E9A] transition-colors" data-bar="1">02 // Em7</div>
+            <div class="chord-cell telemetry text-[11px] text-[#9E9E9A] transition-colors" data-bar="2">03 // Dm9</div>
+            <div class="chord-cell telemetry text-[11px] text-[#9E9E9A] transition-colors" data-bar="3">04 // Cmaj7</div>
+          </div>
+        </div>
+
+        <!-- Deliberate Open Off-White Paper Breathing Space (>= 45% negative space) -->
+        <div class="flex-1 min-h-[72px] sm:min-h-[116px]" aria-hidden="true"></div>
+
+        <!-- Bottom Lyrical Editorial Title & Manifesto Subtitle -->
+        <div class="pt-6 border-t border-[#D4D4D0]">
+          <div class="flex items-center justify-between mb-3">
+            <span class="spec-label" data-i18n="hero.manifestoTag">MANIFESTO // 50秒碧落飛行 — WEB GRAMMAR</span>
+            <span class="telemetry text-[11px] text-[#9E9E9A]">0PX RADIUS · 1PX HAIRLINE</span>
+          </div>
+          <h1
+            class="editorial-title text-[1.85rem] sm:text-[2.45rem] lg:text-[2.85rem] mb-4"
+            data-i18n="hero.title"
+          >여백 위의 계측기, 침묵 속의 신호</h1>
+          <p
+            class="text-[13.5px] sm:text-[14.5px] text-[#6E6E6B] max-w-[62ch] leading-relaxed"
+            data-i18n="hero.subtitle"
+          >카드와 그림자, 장식적 네온을 모두 걷어낸 종이 같은 캔버스 위에 오직 1px 헤어라인과 정밀한 수치 데이터를 올립니다. 색채는 오직 지금 살아 움직이는 단 하나의 신호에만 허락됩니다.</p>
+        </div>
+      </section>
+
+      <!-- Right Telemetry Rail (4 Cols, split into 2 cells via 1px gap) -->
+      <aside class="col-hero-right subgrid-hairline" style="grid-template-rows: 1fr auto;" aria-label="Telemetry Rail">
+        <!-- Top Rail Cell: ArcGauge + BPM Control + 3 Signal Channel Meters -->
+        <div class="grid-cell p-5 sm:p-6 flex flex-col justify-between gap-6">
+          <div class="flex items-center justify-between border-b border-[#D4D4D0] pb-2.5">
+            <span class="spec-label" data-i18n="rail.clockHeader">SPEC / BEAT &amp; DEPTH</span>
+            <span class="telemetry text-[11px] text-[#9E9E9A]" id="beatStepReadout">BAR 01 · 01/32</span>
+          </div>
+
+          <!-- SVG 1px ArcGauge -->
+          <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-5 py-1">
+            <div class="relative w-[136px] h-[136px] flex-shrink-0">
+              <svg viewBox="0 0 140 140" class="w-full h-full" aria-label="Scroll and Beat Phase Arc Gauge">
+                <!-- Background outer hairline ring -->
+                <circle cx="70" cy="70" r="60" fill="none" stroke="#D4D4D0" stroke-width="1" />
+                <!-- Outer tick marks (12 positions) -->
+                <g stroke="#9E9E9A" stroke-width="1">
+                  <line x1="70" y1="4" x2="70" y2="9" />
+                  <line x1="136" y1="70" x2="131" y2="70" />
+                  <line x1="70" y1="136" x2="70" y2="131" />
+                  <line x1="4" y1="70" x2="9" y2="70" />
+                </g>
+                <!-- Scroll depth arc (Charcoal) -->
+                <circle
+                  id="arcScroll"
+                  cx="70" cy="70" r="60"
+                  fill="none"
+                  stroke="#222222"
+                  stroke-width="1.5"
+                  stroke-dasharray="376.99"
+                  stroke-dashoffset="376.99"
+                  transform="rotate(-90 70 70)"
+                />
+                <!-- Inner beat-phase hairline track -->
+                <circle cx="70" cy="70" r="46" fill="none" stroke="#ECECE9" stroke-width="1" />
+                <!-- Live BPM beat-phase arc (Signal Blue) -->
+                <circle
+                  id="arcBeat"
+                  cx="70" cy="70" r="46"
+                  fill="none"
+                  stroke="#1E88E5"
+                  stroke-width="1.25"
+                  stroke-dasharray="289.03"
+                  stroke-dashoffset="289.03"
+                  transform="rotate(-90 70 70)"
+                />
+                <!-- Center crosshair -->
+                <line x1="65" y1="70" x2="75" y2="70" stroke="#D4D4D0" stroke-width="1" />
+                <line x1="70" y1="65" x2="70" y2="75" stroke="#D4D4D0" stroke-width="1" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <span class="spec-label text-[9px] text-[#9E9E9A]">DEPTH</span>
+                <span id="arcScrollPct" class="telemetry text-[15px] font-medium text-[#222222]">00%</span>
+              </div>
+            </div>
+
+            <!-- BPM Readout & Precision Step Controls -->
+            <div class="flex flex-col items-center sm:items-end lg:items-center xl:items-end gap-2.5 flex-1">
+              <div class="text-center sm:text-right lg:text-center xl:text-right">
+                <div class="spec-label text-[10px] mb-0.5">TEMPO CLOCK</div>
+                <div class="telemetry text-[22px] font-light tracking-tight text-[#222222]">
+                  BPM = <span id="bpmValue" class="font-medium">162</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1" role="group" aria-label="BPM step controls">
+                <button type="button" class="inst-btn inst-btn--bordered bpm-step" data-delta="-10">-10</button>
+                <button type="button" class="inst-btn inst-btn--bordered bpm-step" data-delta="-1">-</button>
+                <button type="button" class="inst-btn inst-btn--bordered bpm-step" data-delta="1">+</button>
+                <button type="button" class="inst-btn inst-btn--bordered bpm-step" data-delta="10">+10</button>
+              </div>
+              <div class="telemetry text-[10px] text-[#9E9E9A]">RANGE 060–200 BPM</div>
+            </div>
+          </div>
+
+          <!-- 3 Live Minimal Horizontal Level Meters (KICK / SNARE / HIHAT) -->
+          <div class="space-y-2.5 pt-3 border-t border-[#D4D4D0]">
+            <div class="flex items-center gap-3">
+              <span class="spec-label w-12 text-[11px]">KICK</span>
+              <div class="flex-1 h-[3px] bg-[#ECECE9] relative overflow-hidden">
+                <div id="meterKick" class="h-full bg-[#222222]" style="width: 12%; transition: width 70ms linear;"></div>
+              </div>
+              <span id="valKick" class="telemetry text-[10px] text-[#9E9E9A] w-8 text-right">-24dB</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="spec-label w-12 text-[11px]">SNARE</span>
+              <div class="flex-1 h-[3px] bg-[#ECECE9] relative overflow-hidden">
+                <div id="meterSnare" class="h-full bg-[#222222]" style="width: 8%; transition: width 70ms linear;"></div>
+              </div>
+              <span id="valSnare" class="telemetry text-[10px] text-[#9E9E9A] w-8 text-right">-32dB</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="spec-label w-12 text-[11px]">HIHAT</span>
+              <div class="flex-1 h-[3px] bg-[#ECECE9] relative overflow-hidden">
+                <div id="meterHihat" class="h-full bg-[#1E88E5]" style="width: 18%; transition: width 55ms linear;"></div>
+              </div>
+              <span id="valHihat" class="telemetry text-[10px] text-[#9E9E9A] w-8 text-right">-18dB</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Rail Cell: Live Telemetry Key-Value Readout -->
+        <div class="grid-cell p-5 sm:p-6">
+          <div class="flex items-center justify-between border-b border-[#D4D4D0] pb-2 mb-3">
+            <span class="spec-label" data-i18n="rail.telemetryHeader">LIVE TELEMETRY</span>
+            <span class="telemetry text-[10px] text-[#1E88E5]">SYNC // 60HZ</span>
+          </div>
+          <dl class="space-y-2 text-[11.5px] m-0">
+            <div class="flex items-center justify-between">
+              <dt class="spec-label text-[11px]">SCROLL</dt>
+              <dd id="telScroll" class="telemetry m-0 text-[#222222]">00000 PX</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="spec-label text-[11px]">CURSOR</dt>
+              <dd id="telCursor" class="telemetry m-0 text-[#222222]">X:0000 Y:0000</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="spec-label text-[11px]">VIEWPORT</dt>
+              <dd id="telViewport" class="telemetry m-0 text-[#222222]">1440×0900</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="spec-label text-[11px]">SIGNAL NOTES</dt>
+              <dd id="telNotes" class="telemetry m-0 text-[#1E88E5]">016 ACTIVE</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="spec-label text-[11px]">GRID</dt>
+              <dd class="telemetry m-0 text-[#6E6E6B]">12-COL / 1PX</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+
+      <!-- ===================================================================
+           03. SECTION 02 — THE 5 AXIOMS (5-COL DESKTOP, 1PX HAIRLINE GRID)
+           =================================================================== -->
+      <div
+        id="phase-axioms"
+        data-phase-key="p2"
+        class="grid-cell col-span-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-2"
+      >
+        <span class="spec-label text-[#222222]" data-i18n="axioms.header">02 / FIVE AXIOMS — 디자인 문법의 5대 공리</span>
+        <span class="telemetry text-[11px] text-[#9E9E9A]" data-i18n="axioms.hint">HOVER CELL TO ACTIVATE SIGNAL</span>
+      </div>
+
+      <section class="axioms-grid" aria-label="Five Design Axioms">
+        <!-- Axiom 01 -->
+        <article class="axiom-card">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="axiom-dot" aria-hidden="true"></span>
+                <span class="telemetry text-[11px] text-[#6E6E6B]">AX.01</span>
+              </div>
+              <span class="telemetry text-[10px] text-[#9E9E9A]">COLOR</span>
+            </div>
+            <h2 class="spec-label text-[13px] text-[#222222] mb-2.5" data-i18n="axioms.a1Title">01 CANVAS &amp; SIGNAL</h2>
+            <p class="text-[12.5px] text-[#6E6E6B] leading-relaxed" data-i18n="axioms.a1Body">순백과 순흑을 피한 오프화이트 종이 캔버스와 4단계 무채색 잉크. 고채도 시그널 블루는 오직 활성 신호에만 제한적으로 점등합니다.</p>
+          </div>
+          <div class="pt-4 mt-5 border-t border-[#D4D4D0] telemetry text-[10.5px] text-[#6E6E6B]">
+            bg: #F4F4F2<br />signal: #1E88E5
+          </div>
+        </article>
+
+        <!-- Axiom 02 -->
+        <article class="axiom-card">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="axiom-dot" aria-hidden="true"></span>
+                <span class="telemetry text-[11px] text-[#6E6E6B]">AX.02</span>
+              </div>
+              <span class="telemetry text-[10px] text-[#9E9E9A]">LAYOUT</span>
+            </div>
+            <h2 class="spec-label text-[13px] text-[#222222] mb-2.5" data-i18n="axioms.a2Title">02 1PX SWISS GRID</h2>
+            <p class="text-[12.5px] text-[#6E6E6B] leading-relaxed" data-i18n="axioms.a2Body">카드와 그림자, 둥근 모서리를 폐기합니다. 부모 배경을 선 색으로 깔고 1px gap을 주어 이중선 없는 정밀한 스위스 그리드를 형성합니다.</p>
+          </div>
+          <div class="pt-4 mt-5 border-t border-[#D4D4D0] telemetry text-[10.5px] text-[#6E6E6B]">
+            gap: 1px;<br />border-radius: 0px;
+          </div>
+        </article>
+
+        <!-- Axiom 03 -->
+        <article class="axiom-card">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="axiom-dot" aria-hidden="true"></span>
+                <span class="telemetry text-[11px] text-[#6E6E6B]">AX.03</span>
+              </div>
+              <span class="telemetry text-[10px] text-[#9E9E9A]">TYPE</span>
+            </div>
+            <h2 class="spec-label text-[13px] text-[#222222] mb-2.5" data-i18n="axioms.a3Title">03 LYRICAL VS. SPEC</h2>
+            <p class="text-[12.5px] text-[#6E6E6B] leading-relaxed" data-i18n="axioms.a3Body">얇은 웨이트(300)의 서정적 제목과 고정폭·장평 축소 스펙 라벨의 온도차. Pretendard JP로 한·일·영 기준선 단차를 제거합니다.</p>
+          </div>
+          <div class="pt-4 mt-5 border-t border-[#D4D4D0] telemetry text-[10.5px] text-[#6E6E6B]">
+            tnum: 1; zero: 1;<br />:lang(ja) palt: 1;
+          </div>
+        </article>
+
+        <!-- Axiom 04 -->
+        <article class="axiom-card">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="axiom-dot" aria-hidden="true"></span>
+                <span class="telemetry text-[11px] text-[#6E6E6B]">AX.04</span>
+              </div>
+              <span class="telemetry text-[10px] text-[#9E9E9A]">OBJECT</span>
+            </div>
+            <h2 class="spec-label text-[13px] text-[#222222] mb-2.5" data-i18n="axioms.a4Title">04 LIVE TELEMETRY</h2>
+            <p class="text-[12.5px] text-[#6E6E6B] leading-relaxed" data-i18n="axioms.a4Body">무거운 장식 그래픽 대신 스크롤·마우스·비트에 실시간 반응하는 1px SVG 원호, MIDI 바, 오실로스코프를 주 비주얼로 삼습니다.</p>
+          </div>
+          <div class="pt-4 mt-5 border-t border-[#D4D4D0] telemetry text-[10.5px] text-[#6E6E6B]">
+            stroke-width: 1px;<br />SVG + Canvas 2D
+          </div>
+        </article>
+
+        <!-- Axiom 05 -->
+        <article class="axiom-card">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="axiom-dot" aria-hidden="true"></span>
+                <span class="telemetry text-[11px] text-[#6E6E6B]">AX.05</span>
+              </div>
+              <span class="telemetry text-[10px] text-[#9E9E9A]">MOTION</span>
+            </div>
+            <h2 class="spec-label text-[13px] text-[#222222] mb-2.5" data-i18n="axioms.a5Title">05 PRECISION MOTION</h2>
+            <p class="text-[12.5px] text-[#6E6E6B] leading-relaxed" data-i18n="axioms.a5Body">탄성 바운스를 배제합니다. 빠르게 출발해 칼같이 멈추는 정밀 감속 커브와 계측기 특유의 짧은 디지털 스텝 전환만 허용합니다.</p>
+          </div>
+          <div class="pt-4 mt-5 border-t border-[#D4D4D0] telemetry text-[10.5px] text-[#6E6E6B]">
+            cubic-bezier(<br />0.16, 1, 0.3, 1)
+          </div>
+        </article>
+      </section>
+
+      <!-- ===================================================================
+           04. SECTION 03 — LIVE TYPOGRAPHY, PALETTE & MOTION VERIFICATION LAB (8:4)
+           =================================================================== -->
+      <div
+        id="phase-lab"
+        data-phase-key="p3"
+        class="grid-cell col-span-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-2"
+      >
+        <span class="spec-label text-[#222222]" data-i18n="lab.header">03 / VERIFICATION LAB — 타이포그래피 · 팔레트 · 모션 실측</span>
+        <span class="telemetry text-[11px] text-[#9E9E9A]">INTERACTIVE DIAGNOSTICS</span>
+      </div>
+
+      <!-- Left (8 Cols): Multilingual Baseline & OpenType Tester -->
+      <section class="grid-cell col-hero-left p-5 sm:p-7 flex flex-col justify-between gap-5" aria-label="Multilingual Typography Lab">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="spec-label" data-i18n="lab.typeTitle">MULTILINGUAL BASELINE &amp; OPENTYPE TESTER</span>
+            <!-- Presets -->
+            <div class="flex items-center flex-wrap gap-1">
+              <button type="button" class="inst-btn preset-btn is-active" data-preset="mix">[50秒碧落飛行 MIX]</button>
+              <button type="button" class="inst-btn preset-btn" data-preset="telemetry">[TELEMETRY 01:42:08]</button>
+              <button type="button" class="inst-btn preset-btn" data-preset="spec">[SWISS SPEC]</button>
+            </div>
+          </div>
+
+          <!-- Toggle Bar: Optical Guides, Tabular Nums, JA PALT, Font Roles -->
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-y border-[#D4D4D0]">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <button id="toggleGuides" type="button" class="inst-btn inst-btn--bordered is-active" aria-pressed="true">[GUIDES: ON]</button>
+              <button id="toggleTnum" type="button" class="inst-btn inst-btn--bordered is-active" aria-pressed="true">[TABULAR-NUMS: ON]</button>
+              <button id="togglePalt" type="button" class="inst-btn inst-btn--bordered is-active" aria-pressed="true">[JA PALT: ON]</button>
+            </div>
+            <div class="flex items-center flex-wrap gap-1" role="group" aria-label="Font Role Switcher">
+              <button type="button" class="inst-btn role-btn is-active" data-role="display">[DISPLAY 300]</button>
+              <button type="button" class="inst-btn role-btn" data-role="mono">MONO TELEMETRY</button>
+              <button type="button" class="inst-btn role-btn" data-role="condensed">CONDENSED SPEC</button>
+            </div>
+          </div>
+
+          <!-- Editable Input -->
+          <div class="flex flex-col gap-1.5">
+            <label for="typeInput" class="spec-label text-[10px]" data-i18n="lab.inputLabel">LIVE SPECIMEN INPUT (한글 · 日本語 · ENGLISH · 0-9)</label>
+            <input
+              id="typeInput"
+              type="text"
+              value="50秒碧落飛行 — 여백과 1px 그리드의 계측 0123456789"
+              class="w-full bg-[#ECECE9] border border-[#D4D4D0] px-3 py-2 text-[13px] text-[#222222] focus:outline-none focus:border-[#1E88E5]"
+            />
+          </div>
+
+          <!-- Live Optical Specimen Stage with Overlay Hairlines -->
+          <div class="specimen-stage">
+            <div id="specimenWrap" class="specimen-line-wrap editorial-title">
+              <!-- Optical Lines anchored proportionally to line box -->
+              <div id="opticalGuides" class="optical-guides is-visible" aria-hidden="true">
+                <div class="guide-line" style="top: 12%;"><span class="guide-tag">CAP</span></div>
+                <div class="guide-line" style="top: 38%;"><span class="guide-tag">X-H</span></div>
+                <div class="guide-line guide-line--baseline" style="top: 79%;"><span class="guide-tag">BASE</span></div>
+                <div class="guide-line" style="top: 96%;"><span class="guide-tag">DESC</span></div>
+              </div>
+              <span id="specimenText"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Tabular-Nums Jitter Verification Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#D4D4D0]">
+          <div>
+            <div class="spec-label text-[10px] mb-1" data-i18n="lab.jitterLabel">REAL-TIME ANTI-JITTER MONITOR</div>
+            <div class="flex items-baseline gap-2">
+              <span id="jitterClock" class="text-[18px] text-[#222222]" style="font-family: var(--font-sans);">00:00:00.000</span>
+              <span class="text-[11px] text-[#9E9E9A] telemetry" id="jitterStatus">TNUM=1 · STABLE</span>
+            </div>
+          </div>
+          <div>
+            <div class="spec-label text-[10px] mb-1" data-i18n="lab.paltLabel">JAPANESE PALT METRICS SAMPLE</div>
+            <div id="paltSample" lang="ja" class="text-[13.5px] text-[#222222] tracking-[0.02em]">「50秒碧落飛行」、計測・信号（162 BPM）</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right (4 Cols — 2 Stacked Cells via 1px gap): Palette Tokens + Motion Comparator -->
+      <aside class="col-hero-right subgrid-hairline" style="grid-template-rows: auto 1fr;" aria-label="Palette and Motion Lab">
+        <!-- Top Cell: Design Token Swatches (Click to Copy) -->
+        <div class="grid-cell p-5">
+          <div class="flex items-center justify-between border-b border-[#D4D4D0] pb-2 mb-2">
+            <span class="spec-label" data-i18n="lab.paletteTitle">PALETTE TOKENS — CLICK TO COPY</span>
+            <span class="telemetry text-[10px] text-[#9E9E9A]">07 TOKENS</span>
+          </div>
+          <div id="swatchList" class="subgrid-hairline border border-[#D4D4D0]">
+            <!-- Populated via JS for clean copy feedback -->
+          </div>
+        </div>
+
+        <!-- Bottom Cell: Motion Grammar Comparator -->
+        <div class="grid-cell p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between border-b border-[#D4D4D0] pb-2">
+            <span class="spec-label" data-i18n="lab.motionTitle">MOTION GRAMMAR COMPARATOR</span>
+            <button id="btnTriggerPulse" type="button" class="inst-btn inst-btn--bordered is-active">[TRIGGER PULSE]</button>
+          </div>
+
+          <div class="space-y-4 py-1">
+            <!-- Track 1: Approved Precision -->
+            <div>
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="telemetry text-[#1E88E5] font-medium">01 APPROVED // PRECISION</span>
+                <span class="telemetry text-[#9E9E9A] text-[10px]">cubic-bezier(0.16, 1, 0.3, 1)</span>
+              </div>
+              <div class="motion-track">
+                <div id="dotPrecision" class="motion-dot motion-dot--precision"></div>
+              </div>
+            </div>
+
+            <!-- Track 2: Approved Digital Step -->
+            <div>
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="telemetry text-[#222222] font-medium">02 APPROVED // DIGITAL STEP</span>
+                <span class="telemetry text-[#9E9E9A] text-[10px]">steps(6, end)</span>
+              </div>
+              <div class="motion-track">
+                <div id="dotStep" class="motion-dot motion-dot--step"></div>
+              </div>
+            </div>
+
+            <!-- Track 3: Rejected Elastic Bounce -->
+            <div>
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="telemetry text-[#9E9E9A] line-through">03 REJECTED // ELASTIC BOUNCE</span>
+                <span class="telemetry text-[#9E9E9A] text-[10px]">BANNED</span>
+              </div>
+              <div class="motion-track">
+                <div id="dotBounce" class="motion-dot motion-dot--bounce"></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11.5px] text-[#6E6E6B] m-0 pt-2 border-t border-[#D4D4D0]" data-i18n="lab.motionNote">
+            계측기 바늘은 튕기지 않습니다. 즉각 가속 후 오차 없이 정지하는 감속 곡선만 허용합니다.
+          </p>
+        </div>
+      </aside>
+
+      <!-- ===================================================================
+           05. SECTION 04 — SPEC SHEET ARCHIVE INDEX (FULL 12 COLS)
+           =================================================================== -->
+      <section id="phase-archive" data-phase-key="p4" class="col-span-full subgrid-hairline" aria-label="Spec Sheet Archive">
+        <!-- Section Header + Filter Strip -->
+        <div class="grid-cell px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center flex-wrap gap-1 sm:gap-2">
+            <span class="spec-label text-[#222222] mr-2" data-i18n="archive.filterLabel">04 / SPEC ARCHIVE — FILTER:</span>
+            <button type="button" class="inst-btn filter-btn is-active" data-cat="ALL">[ ALL ]</button>
+            <button type="button" class="inst-btn filter-btn" data-cat="FUI">FUI</button>
+            <button type="button" class="inst-btn filter-btn" data-cat="TELEMETRY">TELEMETRY</button>
+            <button type="button" class="inst-btn filter-btn" data-cat="SWISS">SWISS</button>
+            <button type="button" class="inst-btn filter-btn" data-cat="TYPOGRAPHY">TYPOGRAPHY</button>
+            <button type="button" class="inst-btn filter-btn" data-cat="MOTION">MOTION</button>
+          </div>
+          <div class="telemetry text-[11px] text-[#6E6E6B]">
+            ENTRIES: <span id="archiveCount" class="text-[#222222] font-medium">08 / 08</span>
+          </div>
+        </div>
+
+        <!-- Column Headers -->
+        <div class="archive-row-header" aria-hidden="true">
+          <span class="spec-label text-[11px]">ID</span>
+          <span class="spec-label text-[11px]">ARTIFACT / GRAMMAR RULE</span>
+          <span class="spec-label text-[11px]">CATEGORY</span>
+          <span class="spec-label text-[11px]">METRIC / SPEC</span>
+          <span class="spec-label text-[11px] text-right">SIGNAL LEVEL</span>
+        </div>
+
+        <!-- Spec Rows Container (Populated by JS) -->
+        <div id="archiveRows" class="subgrid-hairline"></div>
+      </section>
+
+      <!-- ===================================================================
+           06. SECTION 05 — LIVE OSCILLOSCOPE STRIP & SYSTEM FOOTER (12 COLS)
+           =================================================================== -->
+      <div class="grid-cell col-span-full osc-wrap" aria-label="Live Velocity and BPM Oscilloscope">
+        <canvas id="oscCanvas"></canvas>
+        <div class="pointer-events-none absolute top-1.5 left-4 flex items-center gap-2">
+          <span class="spec-label text-[9px] text-[#9E9E9A]">OSC // LIVE WAVEFORM</span>
+        </div>
+        <div class="pointer-events-none absolute top-1.5 right-4">
+          <span id="oscAmpReadout" class="telemetry text-[10px] text-[#9E9E9A]">AMP 0.12</span>
+        </div>
+      </div>
+
+      <footer class="grid-cell col-span-full px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px]" role="contentinfo">
+        <div class="telemetry text-[#6E6E6B]">37.5665° N, 126.9780° E <span class="text-[#D4D4D0]">//</span> SEOUL</div>
+        <div class="telemetry text-[#9E9E9A]">BUILD v1.0.0 — ZERO-RADIUS / 1PX-HAIRLINE</div>
+        <nav class="flex items-center gap-1 sm:gap-2 flex-wrap" aria-label="Quick Phase Jump">
+          <a href="#phase-signal" class="inst-btn no-underline">[01 SIGNAL]</a>
+          <a href="#phase-axioms" class="inst-btn no-underline">[02 AXIOMS]</a>
+          <a href="#phase-lab" class="inst-btn no-underline">[03 LAB]</a>
+          <a href="#phase-archive" class="inst-btn no-underline">[04 ARCHIVE]</a>
+        </nav>
+      </footer>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         01. INTERNATIONALIZATION (KO / JA / EN) & ARCHIVE SPEC DATA
+         ======================================================================= */
+      const I18N = {
+        ko: {
+          phases: {
+            p1: "PHASE 01: SIGNAL STAGE",
+            p2: "PHASE 02: AXIOMS",
+            p3: "PHASE 03: TYPE & MOTION LAB",
+            p4: "PHASE 04: SPEC ARCHIVE"
+          },
+          hero: {
+            stageLabel: "01 / LIVE SIGNAL NOTATION — 클릭하여 노트 배치",
+            resetBtn: "[RESET]",
+            clearBtn: "[CLEAR]",
+            manifestoTag: "MANIFESTO // 50秒碧落飛行 — WEB GRAMMAR",
+            title: "여백 위의 계측기, 침묵 속의 신호",
+            subtitle:
+              "카드와 그림자, 장식적 네온을 모두 걷어낸 종이 같은 캔버스 위에 오직 1px 헤어라인과 정밀한 수치 데이터를 올립니다. 색채는 오직 지금 살아 움직이는 단 하나의 신호에만 허락됩니다."
+          },
+          rail: {
+            clockHeader: "SPEC / BEAT & DEPTH",
+            telemetryHeader: "LIVE TELEMETRY"
+          },
+          axioms: {
+            header: "02 / FIVE AXIOMS — 디자인 문법의 5대 공리",
+            hint: "HOVER CELL TO ACTIVATE SIGNAL",
+            a1Title: "01 CANVAS & SIGNAL",
+            a1Body:
+              "순백과 순흑을 피한 오프화이트 종이 캔버스와 4단계 무채색 잉크. 고채도 시그널 블루는 오직 활성 신호에만 제한적으로 점등합니다.",
+            a2Title: "02 1PX SWISS GRID",
+            a2Body:
+              "카드와 그림자, 둥근 모서리를 폐기합니다. 부모 배경을 선 색으로 깔고 1px gap을 주어 이중선 없는 정밀한 스위스 그리드를 형성합니다.",
+            a3Title: "03 LYRICAL VS. SPEC",
+            a3Body:
+              "얇은 웨이트(300)의 서정적 제목과 고정폭·장평 축소 스펙 라벨의 온도차. Pretendard JP로 한·일·영 기준선 단차를 제거합니다.",
+            a4Title: "04 LIVE TELEMETRY",
+            a4Body:
+              "무거운 장식 그래픽 대신 스크롤·마우스·비트에 실시간 반응하는 1px SVG 원호, MIDI 바, 오실로스코프를 주 비주얼로 삼습니다.",
+            a5Title: "05 PRECISION MOTION",
+            a5Body:
+              "탄성 바운스를 배제합니다. 빠르게 출발해 칼같이 멈추는 정밀 감속 커브와 계측기 특유의 짧은 디지털 스텝 전환만 허용합니다."
+          },
+          lab: {
+            header: "03 / VERIFICATION LAB — 타이포그래피 · 팔레트 · 모션 실측",
+            typeTitle: "MULTILINGUAL BASELINE & OPENTYPE TESTER",
+            inputLabel: "LIVE SPECIMEN INPUT (한글 · 日本語 · ENGLISH · 0-9)",
+            jitterLabel: "REAL-TIME ANTI-JITTER MONITOR",
+            paltLabel: "JAPANESE PALT METRICS SAMPLE",
+            paletteTitle: "PALETTE TOKENS — CLICK TO COPY",
+            motionTitle: "MOTION GRAMMAR COMPARATOR",
+            motionNote:
+              "계측기 바늘은 튕기지 않습니다. 즉각 가속 후 오차 없이 정지하는 감속 곡선만 허용합니다."
+          },
+          archive: {
+            filterLabel: "04 / SPEC ARCHIVE — FILTER:",
+            rationaleLabel: "DESIGN RATIONALE",
+            snippetLabel: "REFERENCE CSS / SPEC",
+            copyCss: "[COPY CSS]",
+            copied: "[COPIED]"
+          }
+        },
+        ja: {
+          phases: {
+            p1: "PHASE 01: SIGNAL STAGE",
+            p2: "PHASE 02: AXIOMS",
+            p3: "PHASE 03: TYPE & MOTION LAB",
+            p4: "PHASE 04: SPEC ARCHIVE"
+          },
+          hero: {
+            stageLabel: "01 / LIVE SIGNAL NOTATION — クリックしてノート配置",
+            resetBtn: "[RESET]",
+            clearBtn: "[CLEAR]",
+            manifestoTag: "MANIFESTO // 50秒碧落飛行 — WEB GRAMMAR",
+            title: "余白の上の計測器、沈黙の中の信号",
+            subtitle:
+              "カードや影、装飾的なネオンを削ぎ落とした紙のようなキャンバスの上に、1pxのヘアラインと精密な数値データだけを配置します。色彩は、今まさに生きている一つの信号にのみ許されます。"
+          },
+          rail: {
+            clockHeader: "SPEC / BEAT & DEPTH",
+            telemetryHeader: "LIVE TELEMETRY"
+          },
+          axioms: {
+            header: "02 / FIVE AXIOMS — デザイン文法の5つの公理",
+            hint: "セルにホバーして信号を点灯",
+            a1Title: "01 CANVAS & SIGNAL",
+            a1Body:
+              "純白と純黒を避けたオフホワイトの紙キャンバスと4段階の無彩色インク。高彩度のシグナルブルーは活性状態にのみ最小限で点灯させます。",
+            a2Title: "02 1PX SWISS GRID",
+            a2Body:
+              "カード・影・角丸を完全に排します。親要素の背景に線色を敷き、gap: 1pxで二重線のない正確なスイスグリッドを構成します。",
+            a3Title: "03 LYRICAL VS. SPEC",
+            a3Body:
+              "細いウェイト(300)の叙情的な見出しと、等幅・長体スペックラベルの温度差。Pretendard JPで日・韓・英のベースライン段差を解消します。",
+            a4Title: "04 LIVE TELEMETRY",
+            a4Body:
+              "重い装飾グラフィックではなく、スクロール・カーソル・拍に同期する1px SVG円弧、MIDIバー、波形を主ビジュアルに据えます。",
+            a5Title: "05 PRECISION MOTION",
+            a5Body:
+              "弾性バウンスを禁じます。瞬時に加速し誤差なく静止する精密減速カーブと、計器らしい短いデジタルステップ遷移のみを許可します。"
+          },
+          lab: {
+            header: "03 / VERIFICATION LAB — 書体・配色・モーション実測",
+            typeTitle: "MULTILINGUAL BASELINE & OPENTYPE TESTER",
+            inputLabel: "LIVE SPECIMEN INPUT (日本語 · 한글 · ENGLISH · 0-9)",
+            jitterLabel: "REAL-TIME ANTI-JITTER MONITOR",
+            paltLabel: "JAPANESE PALT METRICS SAMPLE",
+            paletteTitle: "PALETTE TOKENS — クリックでコピー",
+            motionTitle: "MOTION GRAMMAR COMPARATOR",
+            motionNote:
+              "計器の針は跳ねません。即時加速から誤差なく静止する減速カーブのみを標準とします。"
+          },
+          archive: {
+            filterLabel: "04 / SPEC ARCHIVE — FILTER:",
+            rationaleLabel: "DESIGN RATIONALE",
+            snippetLabel: "REFERENCE CSS / SPEC",
+            copyCss: "[COPY CSS]",
+            copied: "[COPIED]"
+          }
+        },
+        en: {
+          phases: {
+            p1: "PHASE 01: SIGNAL STAGE",
+            p2: "PHASE 02: AXIOMS",
+            p3: "PHASE 03: TYPE & MOTION LAB",
+            p4: "PHASE 04: SPEC ARCHIVE"
+          },
+          hero: {
+            stageLabel: "01 / LIVE SIGNAL NOTATION — CLICK TO PLACE NOTE",
+            resetBtn: "[RESET]",
+            clearBtn: "[CLEAR]",
+            manifestoTag: "MANIFESTO // 50秒碧落飛行 — WEB GRAMMAR",
+            title: "Instrument on Paper, Signal in Silence",
+            subtitle:
+              "Stripped of cards, drop shadows, and neon ornament, only 1px hairlines and live numerical telemetry rest upon an off-white paper canvas. Color is rationed exclusively to the active signal."
+          },
+          rail: {
+            clockHeader: "SPEC / BEAT & DEPTH",
+            telemetryHeader: "LIVE TELEMETRY"
+          },
+          axioms: {
+            header: "02 / FIVE AXIOMS — FIVE STRUCTURAL LAWS",
+            hint: "HOVER CELL TO ACTIVATE SIGNAL",
+            a1Title: "01 CANVAS & SIGNAL",
+            a1Body:
+              "Warm off-white instrument paper paired with four steps of charcoal ink. Saturated Signal Blue is strictly rationed for live, active states.",
+            a2Title: "02 1PX SWISS GRID",
+            a2Body:
+              "Zero cards, zero shadows, zero border-radius. A parent grid colored with hairline gray and gap: 1px eliminates 2px double-border artifacts.",
+            a3Title: "03 LYRICAL VS. SPEC",
+            a3Body:
+              "Emotional contrast between light-weight (300) editorial titles and cold monospace/condensed telemetry labels, optically aligned across KO, JA, and EN.",
+            a4Title: "04 LIVE TELEMETRY",
+            a4Body:
+              "Replace decorative stock visuals with 1px SVG arcs, live MIDI notation bars, and velocity-reactive waveforms driven by real user interaction.",
+            a5Title: "05 PRECISION MOTION",
+            a5Body:
+              "Zero elastic bounce. Motion behaves like calibrated hardware: rapid initial launch followed by crisp precision deceleration or digital steps."
+          },
+          lab: {
+            header: "03 / VERIFICATION LAB — TYPE, PALETTE & MOTION DIAGNOSTICS",
+            typeTitle: "MULTILINGUAL BASELINE & OPENTYPE TESTER",
+            inputLabel: "LIVE SPECIMEN INPUT (KO · JA · EN · 0-9)",
+            jitterLabel: "REAL-TIME ANTI-JITTER MONITOR",
+            paltLabel: "JAPANESE PALT METRICS SAMPLE",
+            paletteTitle: "PALETTE TOKENS — CLICK TO COPY",
+            motionTitle: "MOTION GRAMMAR COMPARATOR",
+            motionNote:
+              "An instrument needle never bounces. Only sharp precision deceleration and clean digital steps are permitted."
+          },
+          archive: {
+            filterLabel: "04 / SPEC ARCHIVE — FILTER:",
+            rationaleLabel: "DESIGN RATIONALE",
+            snippetLabel: "REFERENCE CSS / SPEC",
+            copyCss: "[COPY CSS]",
+            copied: "[COPIED]"
+          }
+        }
+      };
+
+      const PALETTE_TOKENS = [
+        { name: "--bg-canvas", hex: "#F4F4F2", role: "Paper Canvas" },
+        { name: "--bg-surface", hex: "#ECECE9", role: "Hover Surface" },
+        { name: "--ink-primary", hex: "#222222", role: "Primary Ink" },
+        { name: "--ink-secondary", hex: "#6E6E6B", role: "Spec Ink" },
+        { name: "--ink-muted", hex: "#9E9E9A", role: "Muted Meta" },
+        { name: "--line-hairline", hex: "#D4D4D0", role: "1px Hairline" },
+        { name: "--signal-accent", hex: "#1E88E5", role: "Live Signal" }
+      ];
+
+      const ARCHIVE_ENTRIES = [
+        {
+          id: "001",
+          title: {
+            ko: "新目鳥 — 「50秒碧落飛行」 신호 기보법",
+            ja: "新目鳥 — 「50秒碧落飛行」信号記譜法",
+            en: "Symmetori — 50秒碧落飛行 Signal Notation"
+          },
+          category: "FUI",
+          metric: "BPM 162 / 1PX BAR",
+          level: 7,
+          rationale: {
+            ko: "공격적인 다크 SF HUD를 벗어나 종이 악보와 음향 계측기 스펙 시트의 정서를 웹으로 번역합니다. 대기 중인 데이터는 무채색으로 누르고, 재생 헤드가 교차하는 순간에만 시그널 블루를 점등합니다.",
+            ja: "攻撃的なダークSF HUDから離れ、紙の楽譜と音響計器のスペックシートの情緒をWebへ翻訳。待機データはグレーに抑え、再生ヘッドが交差する瞬間のみシグナルブルーを点灯させます。",
+            en: "Translates dark sci-fi HUDs into a paper musical score and audio spec sheet. Idle notation recedes into muted gray while Signal Blue illuminates strictly upon playhead intersection."
+          },
+          css: `.midi-note { fill: #B8B8B3; rx: 0; }\n.midi-note.is-active { fill: var(--signal-accent); }\n.playhead { stroke: #1E88E5; stroke-width: 1px; }`
+        },
+        {
+          id: "002",
+          title: {
+            ko: "Gap 기반 1px 스위스 셸 아키텍처",
+            ja: "Gap駆動 1px スイスシェル構造",
+            en: "Gap-Driven 1px Swiss Shell Architecture"
+          },
+          category: "SWISS",
+          metric: "GAP 1PX / 0PX RAD",
+          level: 7,
+          rationale: {
+            ko: "각 셀에 border를 개별 지정하면 인접 경계에서 2px 이중선이 발생합니다. 부모 그리드의 background를 헤어라인 색으로 채우고 gap: 1px을 부여해 모든 뷰포트에서 오차 없는 1px 선을 유지합니다.",
+            ja: "各セルに個別のborderを指定すると境界が2pxに重なります。親グリッドの背景を線色で塗りgap: 1pxとすることで、全ブレークポイントで誤差のない1px線を維持します。",
+            en: "Individual cell borders collide into heavy 2px seams. Filling the parent container with --line-hairline and applying gap: 1px guarantees razor-clean 1px hairlines across all viewports."
+          },
+          css: `.swiss-shell {\n  background: var(--line-hairline);\n  border: 1px solid var(--line-hairline);\n  display: grid;\n  grid-template-columns: repeat(12, minmax(0, 1fr));\n  gap: 1px;\n}`
+        },
+        {
+          id: "003",
+          title: {
+            ko: "Pretendard JP + Geist Mono 다국어 매트릭스",
+            ja: "Pretendard JP + Geist Mono 多言語マトリクス",
+            en: "Pretendard JP + Geist Mono Baseline Matrix"
+          },
+          category: "TYPOGRAPHY",
+          metric: "KO·JA·EN ALIGN",
+          level: 6,
+          rationale: {
+            ko: "한글·일본어·영문이 한 줄에 공존할 때 기준선 단차를 막기 위해 Pretendard JP Variable을 중심축으로 삼고, 일본어 구간에는 :lang(ja)로 palt 비례 메트릭을 활성화합니다.",
+            ja: "韓・日・英が混在する行でのベースライン段差を防ぐためPretendard JP Variableを軸とし、日本語箇所には:lang(ja)でpaltプロポーショナルメトリクスを適用します。",
+            en: "Prevents baseline drift across mixed KO/JA/EN copy using Pretendard JP Variable as the primary axis, activating OpenType 'palt' proportional metrics automatically via :lang(ja)."
+          },
+          css: `:lang(ja) {\n  font-feature-settings: "palt" 1;\n  letter-spacing: 0.02em;\n  word-break: normal;\n}`
+        },
+        {
+          id: "004",
+          title: {
+            ko: "단일 시그널 컬러 절제 규율",
+            ja: "単一シグナルカラーの節制規律",
+            en: "Single Signal Color Discipline"
+          },
+          category: "FUI",
+          metric: "#1E88E5 / <3% AREA",
+          level: 7,
+          rationale: {
+            ko: "화면 면적의 97% 이상을 오프화이트와 4단계 차콜로 눌러두어야 단 4px의 시그널 블루 사각 도트 하나가 즉각적인 시선 앵커로 작동합니다. 그라데이션과 다색 배지는 금지합니다.",
+            ja: "画面の97%以上をオフホワイトと4段階のチャコールに抑えることで、わずか4pxの青い角ドットが即座に視線アンカーとして機能します。グラデーションは禁止します。",
+            en: "Holding 97%+ of viewport area in warm off-white and charcoal lets a single 4px Signal Blue square dot command immediate focus. Gradients and decorative multi-color badges are banned."
+          },
+          css: `:root {\n  --bg-canvas: #F4F4F2;\n  --ink-primary: #222222;\n  --signal-accent: #1E88E5; /* Live state only */\n}`
+        },
+        {
+          id: "005",
+          title: {
+            ko: "정밀 감속 커브 & 디지털 스텝 모션",
+            ja: "精密減速カーブ＆デジタルステップモーション",
+            en: "Precision Deceleration Curve & Step Motion"
+          },
+          category: "MOTION",
+          metric: "0.16, 1, 0.3, 1",
+          level: 6,
+          rationale: {
+            ko: "통통 튀는 스프링 탄성은 계측기의 신뢰감을 훼손합니다. 즉각적인 초기 반응 후 오버슈트 없이 정지하는 cubic-bezier(0.16, 1, 0.3, 1)과 짧은 steps() 전환만 채택합니다.",
+            ja: "弾むスプリング表現は計器の信頼感を損ないます。即座に反応してオーバーシュートせず静止するcubic-bezier(0.16, 1, 0.3, 1)と短いsteps()のみを採用します。",
+            en: "Spring overshoots undermine instrument clarity. Transitions use an exponential precision deceleration curve or crisp stepped transitions for state changes."
+          },
+          css: `:root {\n  --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);\n}\n.row { transition: background-color 140ms var(--ease-precision); }`
+        },
+        {
+          id: "006",
+          title: {
+            ko: "Tabular-Nums 실시간 수치 흔들림 차단",
+            ja: "Tabular-Nums 数値ジッター防止",
+            en: "Tabular-Nums Anti-Jitter Telemetry"
+          },
+          category: "TELEMETRY",
+          metric: "TNUM 1 / ZERO 1",
+          level: 5,
+          rationale: {
+            ko: "밀리초 시계, 스크롤 좌표, BPM 카운터가 60Hz로 갱신될 때 숫자 폭이 변하면 옆 텍스트가 떨립니다. tabular-nums와 slashed-zero를 강제해 기계적 안정성을 확보합니다.",
+            ja: "ミリ秒時計やスクロール座標が60Hzで更新される際、数字幅が変わると隣接要素が揺れます。tabular-numsとslashed-zeroの指定で機械的な安定性を保ちます。",
+            en: "Prevents horizontal jitter on 60Hz clocks, cursor readouts, and scroll metrics by locking every digit to uniform tabular widths with slashed-zero clarity."
+          },
+          css: `.telemetry {\n  font-family: var(--font-mono);\n  font-variant-numeric: tabular-nums slashed-zero;\n  font-feature-settings: "tnum" 1, "zero" 1;\n}`
+        },
+        {
+          id: "007",
+          title: {
+            ko: "Teenage Engineering 스펙 시트 논리",
+            ja: "Teenage Engineering スペックシート論理",
+            en: "Teenage Engineering Spec Sheet Logic"
+          },
+          category: "SWISS",
+          metric: "FLAT / NO SHADOW",
+          level: 6,
+          rationale: {
+            ko: "산업용 하드웨어 매뉴얼처럼 장식적 레이어를 제거하고, 호버 시 확대나 그림자 대신 [ LABEL ] 브래킷, 배경 반전, 4px 도트 점등으로 상태를 명료하게 전달합니다.",
+            ja: "産業用ハードウェアマニュアルのように装飾層を排し、ホバー時は拡大や影の代わりに[ LABEL ]ブラケット、色反転、4pxドット点灯で状態を明示します。",
+            en: "Borrows industrial hardware manual discipline: hover states communicate via bracket notation, flat surface shifts, or color inversion rather than elevation shadows."
+          },
+          css: `.inst-btn:hover {\n  background-color: var(--ink-primary);\n  color: var(--bg-canvas);\n  box-shadow: none;\n}`
+        },
+        {
+          id: "008",
+          title: {
+            ko: "Vectorheart & tDR 마이크로 타이포그래피",
+            ja: "Vectorheart & tDR マイクロタイポグラフィ",
+            en: "Vectorheart Micro-Typography Texture"
+          },
+          category: "TYPOGRAPHY",
+          metric: "11PX / +0.14EM",
+          level: 5,
+          rationale: {
+            ko: "The Designers Republic 계보의 마이크로 타이포그래피를 현대적으로 정제합니다. 10~12px의 장평 축소 대문자 라벨과 좌표 표기는 정보이자 화면의 정밀도를 높이는 그래픽 질감입니다.",
+            ja: "tDR系譜のマイクロタイポグラフィを現代的に精製。10〜12pxの長体大文字ラベルと座標表記は、情報であると同時に画面の精度を高める視覚テクスチャです。",
+            en: "Distills The Designers Republic micro-typography heritage into clean 11–12px condensed uppercase labels that act simultaneously as metadata and high-precision visual texture."
+          },
+          css: `.spec-label {\n  font-family: var(--font-spec);\n  font-size: 0.75rem;\n  letter-spacing: 0.14em;\n  text-transform: uppercase;\n}`
+        }
+      ];
+
+      /* =======================================================================
+         02. GLOBAL APPLICATION STATE
+         ======================================================================= */
+      const state = {
+        lang: "ko",
+        bpm: 162,
+        audioEnabled: false,
+        xrayEnabled: false,
+        reducedMotion: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        currentPhase: "p1",
+        activeFilter: "ALL",
+        expandedRowId: null,
+        scrollY: 0,
+        scrollPct: 0,
+        cursorX: 0,
+        cursorY: 0,
+        cursorVel: 0,
+        // MIDI Sequencer: 32 steps (4 bars * 8 eighth notes), 10 pitch rows (top = highest)
+        steps: 32,
+        rows: 10,
+        playheadPos: 0, // continuous float 0..32
+        lastStepIndex: -1,
+        beatEnergy: { kick: 0, snare: 0, hihat: 0, note: 0 },
+        hoverCell: null,
+        notes: new Set(),
+        // Lab controls
+        guidesOn: true,
+        tnumOn: true,
+        paltOn: true,
+        fontRole: "display"
+      };
+
+      // Pentatonic / Maj9 high-altitude scale (top row = highest pitch, Hz)
+      const PITCH_NAMES = ["G5", "E5", "D5", "C5", "B4", "A4", "G4", "E4", "D4", "C4"];
+      const PITCH_FREQS = [783.99, 659.25, 587.33, 523.25, 493.88, 440.0, 392.0, 329.63, 293.66, 261.63];
+      const CHORD_NAMES = ["Fmaj7", "Em7", "Dm9", "Cmaj7"];
+
+      // Initial lyrical "50秒碧落飛行"-inspired airy motif (row, step)
+      const DEFAULT_NOTES = [
+        // Bar 1 (Fmaj7)
+        "5,0", "3,2", "1,4", "2,6", "7,0",
+        // Bar 2 (Em7)
+        "4,8", "1,10", "0,12", "3,14", "6,8",
+        // Bar 3 (Dm9)
+        "2,16", "5,18", "3,20", "1,22", "8,16",
+        // Bar 4 (Cmaj7)
+        "3,24", "1,26", "4,28", "0,30", "9,24"
+      ];
+
+      function resetDefaultNotes() {
+        state.notes = new Set(DEFAULT_NOTES);
+        updateNotesTelemetry();
+      }
+      resetDefaultNotes();
+
+      /* =======================================================================
+         03. UTILITY: SAFE CLIPBOARD COPY (IFRAME-SAFE execCommand)
+         ======================================================================= */
+      function copyTextSafely(text) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          if (ok) return true;
+        } catch (err) {
+          // Fallback below
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (err) {
+          return false;
+        }
+        return false;
+      }
+
+      function pad(num, size) {
+        return String(Math.floor(num)).padStart(size, "0");
+      }
+
+      /* =======================================================================
+         04. WEB AUDIO PRECISION SYNTHESIZER (OPT-IN ONLY)
+         ======================================================================= */
+      let audioCtx = null;
+      let masterGain = null;
+
+      function ensureAudioContext() {
+        try {
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return false;
+          if (!audioCtx) {
+            audioCtx = new AudioCtor();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.14;
+            masterGain.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function playTone(freq, duration = 0.28, gainLevel = 0.28) {
+        if (!state.audioEnabled || !audioCtx || !masterGain) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(gainLevel, now + 0.009);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          // Ignore audio scheduling faults
+        }
+      }
+
+      function playMicroPerc(type) {
+        if (!state.audioEnabled || !audioCtx || !masterGain) return;
+        try {
+          const now = audioCtx.currentTime;
+          if (type === "kick") {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(118, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+            g.gain.setValueAtTime(0.32, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } else if (type === "snare") {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(120, now + 0.05);
+            g.gain.setValueAtTime(0.14, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.07);
+          } else if (type === "hihat") {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "square";
+            osc.frequency.setValueAtTime(6400, now);
+            g.gain.setValueAtTime(0.03, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.028);
+          }
+        } catch (err) {
+          // Ignore audio faults
+        }
+      }
+
+      /* =======================================================================
+         05. TOP BAR CONTROLS: X-RAY, AUDIO, LANGUAGE, CLOCK, PHASE OBSERVER
+         ======================================================================= */
+      const btnXray = document.getElementById("btnXray");
+      const xrayOverlay = document.getElementById("xrayOverlay");
+      const btnAudio = document.getElementById("btnAudio");
+      const phaseIndicator = document.getElementById("phaseIndicator");
+      const liveClock = document.getElementById("liveClock");
+      const jitterClock = document.getElementById("jitterClock");
+
+      btnXray.addEventListener("click", () => {
+        state.xrayEnabled = !state.xrayEnabled;
+        btnXray.classList.toggle("is-active", state.xrayEnabled);
+        btnXray.setAttribute("aria-pressed", String(state.xrayEnabled));
+        xrayOverlay.classList.toggle("is-active", state.xrayEnabled);
+      });
+
+      btnAudio.addEventListener("click", () => {
+        if (!state.audioEnabled) {
+          const ok = ensureAudioContext();
+          if (ok) {
+            state.audioEnabled = true;
+            btnAudio.textContent = "[AUDIO: ON]";
+            btnAudio.classList.add("is-active");
+            btnAudio.setAttribute("aria-pressed", "true");
+            playTone(523.25, 0.14, 0.16);
+          }
+        } else {
+          state.audioEnabled = false;
+          btnAudio.textContent = "[AUDIO: OFF]";
+          btnAudio.classList.remove("is-active");
+          btnAudio.setAttribute("aria-pressed", "false");
+        }
+      });
+
+      // Language Switcher
+      function applyLanguage(lang) {
+        state.lang = lang;
+        document.documentElement.lang = lang;
+        const dict = I18N[lang];
+
+        document.querySelectorAll(".lang-btn").forEach((btn) => {
+          const code = btn.getAttribute("data-lang");
+          const active = code === lang;
+          btn.classList.toggle("is-active", active);
+          btn.textContent = active ? `[${code.toUpperCase()}]` : code.toUpperCase();
+        });
+
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const path = el.getAttribute("data-i18n").split(".");
+          let val = dict;
+          for (const k of path) {
+            if (val && typeof val === "object") val = val[k];
+          }
+          if (typeof val === "string") {
+            el.textContent = val;
+          }
+        });
+
+        // Update phase indicator
+        phaseIndicator.textContent = dict.phases[state.currentPhase];
+        // Re-render archive rows in chosen language
+        renderArchiveRows();
+      }
+
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyLanguage(btn.getAttribute("data-lang"));
+        });
+      });
+
+      // Scroll-linked Phase Indicator
+      const phaseSections = [
+        document.getElementById("phase-signal"),
+        document.getElementById("phase-axioms"),
+        document.getElementById("phase-lab"),
+        document.getElementById("phase-archive")
+      ];
+
+      function updateScrollPhase() {
+        const y = window.scrollY || window.pageYOffset || 0;
+        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        state.scrollY = y;
+        state.scrollPct = Math.min(1, Math.max(0, y / docH));
+
+        // Update telemetry scroll readout & SVG ArcGauge scroll ring
+        document.getElementById("telScroll").textContent = `${pad(y, 5)} PX`;
+        const pctNum = Math.round(state.scrollPct * 100);
+        document.getElementById("arcScrollPct").textContent = `${pad(pctNum, 2)}%`;
+
+        const arcScroll = document.getElementById("arcScroll");
+        const circumference = 376.99;
+        arcScroll.style.strokeDashoffset = (circumference * (1 - state.scrollPct)).toFixed(2);
+
+        // Determine active section
+        let activeKey = "p1";
+        const triggerLine = 140;
+        for (const sec of phaseSections) {
+          if (!sec) continue;
+          const rect = sec.getBoundingClientRect();
+          if (rect.top <= triggerLine) {
+            activeKey = sec.getAttribute("data-phase-key");
+          }
+        }
+        if (activeKey !== state.currentPhase) {
+          state.currentPhase = activeKey;
+          phaseIndicator.textContent = I18N[state.lang].phases[activeKey];
+          phaseIndicator.classList.remove("phase-step-flash");
+          void phaseIndicator.offsetWidth;
+          phaseIndicator.classList.add("phase-step-flash");
+        }
+      }
+
+      window.addEventListener("scroll", updateScrollPhase, { passive: true });
+
+      // Viewport & Cursor Telemetry
+      function updateViewportTelemetry() {
+        document.getElementById("telViewport").textContent =
+          `${pad(window.innerWidth, 4)}×${pad(window.innerHeight, 4)}`;
+      }
+      window.addEventListener("resize", updateViewportTelemetry);
+      updateViewportTelemetry();
+
+      let lastMouseX = 0;
+      let lastMouseY = 0;
+      window.addEventListener("mousemove", (e) => {
+        const dx = e.clientX - lastMouseX;
+        const dy = e.clientY - lastMouseY;
+        const speed = Math.min(40, Math.hypot(dx, dy));
+        state.cursorVel = Math.max(state.cursorVel, speed);
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        state.cursorX = e.clientX;
+        state.cursorY = e.clientY;
+        document.getElementById("telCursor").textContent =
+          `X:${pad(e.clientX, 4)} Y:${pad(e.clientY, 4)}`;
+      }, { passive: true });
+
+      function updateNotesTelemetry() {
+        document.getElementById("telNotes").textContent = `${pad(state.notes.size, 3)} ACTIVE`;
+      }
+
+      /* =======================================================================
+         06. INTERACTIVE MIDI SIGNAL NOTATION CANVAS (HERO STAGE)
+         ======================================================================= */
+      const midiWrap = document.getElementById("midiWrap");
+      const midiCanvas = document.getElementById("midiCanvas");
+      const midiCtx = midiCanvas.getContext("2d");
+      const hoverPitchReadout = document.getElementById("hoverPitchReadout");
+      const activeChordReadout = document.getElementById("activeChordReadout");
+      const beatStepReadout = document.getElementById("beatStepReadout");
+      const chordCells = document.querySelectorAll(".chord-cell");
+
+      let midiW = 0;
+      let midiH = 0;
+
+      function resizeMidiCanvas() {
+        try {
+          const rect = midiWrap.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          midiW = Math.max(240, rect.width);
+          midiH = Math.max(160, rect.height);
+          midiCanvas.width = Math.round(midiW * dpr);
+          midiCanvas.height = Math.round(midiH * dpr);
+          midiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
+      const MIDI_PAD_LEFT = 32;
+      const MIDI_PAD_RIGHT = 8;
+      const MIDI_PAD_TOP = 14;
+      const MIDI_PAD_BOTTOM = 16;
+
+      function getMidiCellFromCoords(clientX, clientY) {
+        const rect = midiCanvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const plotW = midiW - MIDI_PAD_LEFT - MIDI_PAD_RIGHT;
+        const plotH = midiH - MIDI_PAD_TOP - MIDI_PAD_BOTTOM;
+        if (x < MIDI_PAD_LEFT || x > midiW - MIDI_PAD_RIGHT || y < MIDI_PAD_TOP || y > midiH - MIDI_PAD_BOTTOM) {
+          return null;
+        }
+        const step = Math.min(state.steps - 1, Math.max(0, Math.floor(((x - MIDI_PAD_LEFT) / plotW) * state.steps)));
+        const row = Math.min(state.rows - 1, Math.max(0, Math.floor(((y - MIDI_PAD_TOP) / plotH) * state.rows)));
+        return { row, step };
+      }
+
+      midiCanvas.addEventListener("mousemove", (e) => {
+        const cell = getMidiCellFromCoords(e.clientX, e.clientY);
+        state.hoverCell = cell;
+        if (cell) {
+          hoverPitchReadout.textContent = `STEP ${pad(cell.step + 1, 2)} / ${PITCH_NAMES[cell.row]}`;
+        } else {
+          hoverPitchReadout.textContent = "STEP -- / --";
+        }
+      });
+
+      midiCanvas.addEventListener("mouseleave", () => {
+        state.hoverCell = null;
+        hoverPitchReadout.textContent = "STEP -- / --";
+      });
+
+      midiCanvas.addEventListener("click", (e) => {
+        const cell = getMidiCellFromCoords(e.clientX, e.clientY);
+        if (!cell) return;
+        const key = `${cell.row},${cell.step}`;
+        if (state.notes.has(key)) {
+          state.notes.delete(key);
+        } else {
+          state.notes.add(key);
+          if (state.audioEnabled) {
+            playTone(PITCH_FREQS[cell.row], 0.24, 0.24);
+          }
+          state.beatEnergy.note = 1;
+        }
+        updateNotesTelemetry();
+      });
+
+      document.getElementById("btnResetNotes").addEventListener("click", resetDefaultNotes);
+      document.getElementById("btnClearNotes").addEventListener("click", () => {
+        state.notes.clear();
+        updateNotesTelemetry();
+      });
+
+      // BPM Step Controls (60–200 BPM)
+      const bpmValueEl = document.getElementById("bpmValue");
+      document.querySelectorAll(".bpm-step").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const delta = parseInt(btn.getAttribute("data-delta"), 10);
+          state.bpm = Math.min(200, Math.max(60, state.bpm + delta));
+          bpmValueEl.textContent = String(state.bpm);
+        });
+      });
+
+      function drawMidiStage() {
+        if (!midiW || !midiH) return;
+        midiCtx.clearRect(0, 0, midiW, midiH);
+
+        const plotW = midiW - MIDI_PAD_LEFT - MIDI_PAD_RIGHT;
+        const plotH = midiH - MIDI_PAD_TOP - MIDI_PAD_BOTTOM;
+        const stepW = plotW / state.steps;
+        const rowH = plotH / state.rows;
+
+        // Horizontal staff hairlines + pitch labels
+        midiCtx.font = '10px "Geist Mono", monospace';
+        midiCtx.textBaseline = "middle";
+        for (let r = 0; r < state.rows; r++) {
+          const cy = Math.round(MIDI_PAD_TOP + (r + 0.5) * rowH) + 0.5;
+
+          midiCtx.beginPath();
+          midiCtx.moveTo(MIDI_PAD_LEFT, cy);
+          midiCtx.lineTo(midiW - MIDI_PAD_RIGHT, cy);
+          midiCtx.strokeStyle = r % 3 === 0 ? "#D4D4D0" : "#E6E6E2";
+          midiCtx.lineWidth = 1;
+          midiCtx.stroke();
+
+          if (r % 2 === 0) {
+            midiCtx.fillStyle = "#9E9E9A";
+            midiCtx.fillText(PITCH_NAMES[r], 2, cy);
+          }
+        }
+
+        // Vertical beat & bar hairline ticks
+        for (let s = 0; s <= state.steps; s++) {
+          const x = Math.round(MIDI_PAD_LEFT + s * stepW) + 0.5;
+          const isBar = s % 8 === 0;
+          const isBeat = s % 2 === 0;
+          if (!isBeat) continue;
+
+          midiCtx.beginPath();
+          midiCtx.moveTo(x, isBar ? MIDI_PAD_TOP - 4 : MIDI_PAD_TOP);
+          midiCtx.lineTo(x, isBar ? midiH - MIDI_PAD_BOTTOM + 4 : midiH - MIDI_PAD_BOTTOM);
+          midiCtx.strokeStyle = isBar ? "#C8C8C4" : "#EAEAE6";
+          midiCtx.lineWidth = 1;
+          midiCtx.stroke();
+        }
+
+        // Hover crosshair cell guide
+        if (state.hoverCell) {
+          const hx = MIDI_PAD_LEFT + state.hoverCell.step * stepW;
+          const hy = MIDI_PAD_TOP + state.hoverCell.row * rowH;
+          midiCtx.fillStyle = "rgba(30, 136, 229, 0.09)";
+          midiCtx.fillRect(hx, hy, stepW, rowH);
+          midiCtx.strokeStyle = "rgba(30, 136, 229, 0.45)";
+          midiCtx.lineWidth = 1;
+          midiCtx.strokeRect(Math.round(hx) + 0.5, Math.round(hy) + 0.5, Math.max(2, Math.round(stepW) - 1), Math.max(2, Math.round(rowH) - 1));
+        }
+
+        // Draw MIDI Note Bars (Gray idle, Signal Blue when intersected by playhead)
+        const playStep = state.playheadPos;
+        const barHeight = Math.max(4, Math.min(7, rowH * 0.42));
+
+        state.notes.forEach((key) => {
+          const [rStr, sStr] = key.split(",");
+          const r = parseInt(rStr, 10);
+          const s = parseInt(sStr, 10);
+          const noteSpan = 1.85; // crisp horizontal rectangular note bar
+          const nx = MIDI_PAD_LEFT + s * stepW + 1;
+          const nw = Math.max(6, stepW * noteSpan - 2);
+          const ny = MIDI_PAD_TOP + (r + 0.5) * rowH - barHeight / 2;
+
+          // Check playhead intersection (with wrap-around support)
+          const active =
+            (playStep >= s && playStep < s + noteSpan) ||
+            (s + noteSpan > state.steps && playStep < (s + noteSpan) % state.steps);
+
+          if (active) {
+            // Subtle active pitch guide hairline
+            const cy = Math.round(MIDI_PAD_TOP + (r + 0.5) * rowH) + 0.5;
+            midiCtx.beginPath();
+            midiCtx.moveTo(MIDI_PAD_LEFT, cy);
+            midiCtx.lineTo(midiW - MIDI_PAD_RIGHT, cy);
+            midiCtx.strokeStyle = "rgba(30, 136, 229, 0.25)";
+            midiCtx.lineWidth = 1;
+            midiCtx.stroke();
+          }
+
+          midiCtx.fillStyle = active ? "#1E88E5" : "#B8B8B3";
+          midiCtx.fillRect(Math.round(nx), Math.round(ny), Math.round(nw), Math.round(barHeight));
+        });
+
+        // Draw sweeping 1px Signal Blue Playhead
+        const px = Math.round(MIDI_PAD_LEFT + (playStep / state.steps) * plotW) + 0.5;
+        midiCtx.beginPath();
+        midiCtx.moveTo(px, MIDI_PAD_TOP - 6);
+        midiCtx.lineTo(px, midiH - MIDI_PAD_BOTTOM + 6);
+        midiCtx.strokeStyle = "#1E88E5";
+        midiCtx.lineWidth = 1;
+        midiCtx.stroke();
+
+        // Top playhead 4px square cap
+        midiCtx.fillStyle = "#1E88E5";
+        midiCtx.fillRect(Math.round(px - 2), MIDI_PAD_TOP - 8, 4, 4);
+      }
+
+      /* =======================================================================
+         07. LIVE OSCILLOSCOPE STRIP (SECTION 05)
+         ======================================================================= */
+      const oscCanvas = document.getElementById("oscCanvas");
+      const oscCtx = oscCanvas.getContext("2d");
+      const oscAmpReadout = document.getElementById("oscAmpReadout");
+      let oscW = 0;
+      let oscH = 48;
+      let oscPhase = 0;
+
+      function resizeOscCanvas() {
+        try {
+          const rect = oscCanvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          oscW = Math.max(240, rect.width);
+          oscH = rect.height || 48;
+          oscCanvas.width = Math.round(oscW * dpr);
+          oscCanvas.height = Math.round(oscH * dpr);
+          oscCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (err) {
+          // Ignore resize failure
+        }
+      }
+
+      function drawOscilloscope(dt) {
+        if (!oscW) return;
+        oscCtx.clearRect(0, 0, oscW, oscH);
+
+        // Center zero-axis hairline
+        const midY = Math.round(oscH / 2) + 0.5;
+        oscCtx.beginPath();
+        oscCtx.moveTo(0, midY);
+        oscCtx.lineTo(oscW, midY);
+        oscCtx.strokeStyle = "#E4E4E0";
+        oscCtx.lineWidth = 1;
+        oscCtx.stroke();
+
+        // Compute amplitude from mouse velocity + beat/note energy
+        const beatBoost = state.beatEnergy.kick * 5 + state.beatEnergy.note * 7;
+        const velBoost = Math.min(10, state.cursorVel * 0.35);
+        const amp = state.reducedMotion ? 2 : Math.min(16, 2.2 + beatBoost + velBoost);
+        oscAmpReadout.textContent = `AMP ${(amp / 16).toFixed(2)}`;
+
+        oscPhase += dt * (state.bpm / 28);
+
+        oscCtx.beginPath();
+        const samples = Math.min(260, Math.floor(oscW / 3));
+        for (let i = 0; i <= samples; i++) {
+          const t = i / samples;
+          const x = t * oscW;
+          // Smooth window taper at left & right edges
+          const env = Math.sin(t * Math.PI);
+          const y =
+            midY +
+            Math.sin(t * Math.PI * 10 + oscPhase) * amp * env * 0.72 +
+            Math.sin(t * Math.PI * 23 - oscPhase * 1.4) * amp * env * 0.28;
+          if (i === 0) oscCtx.moveTo(x, y);
+          else oscCtx.lineTo(x, y);
+        }
+        oscCtx.strokeStyle = state.beatEnergy.note > 0.45 ? "#1E88E5" : "#222222";
+        oscCtx.lineWidth = 1;
+        oscCtx.stroke();
+      }
+
+      /* =======================================================================
+         08. MAIN 60FPS PRECISION ANIMATION LOOP
+         ======================================================================= */
+      const meterKick = document.getElementById("meterKick");
+      const meterSnare = document.getElementById("meterSnare");
+      const meterHihat = document.getElementById("meterHihat");
+      const valKick = document.getElementById("valKick");
+      const valSnare = document.getElementById("valSnare");
+      const valHihat = document.getElementById("valHihat");
+      const arcBeat = document.getElementById("arcBeat");
+
+      let prevTime = performance.now();
+
+      function tickLoop(now) {
+        const dt = Math.min(0.08, (now - prevTime) / 1000);
+        prevTime = now;
+
+        // 1. Live System Clock & Jitter Monitor Clock
+        const d = new Date();
+        const hh = pad(d.getHours(), 2);
+        const mm = pad(d.getMinutes(), 2);
+        const ss = pad(d.getSeconds(), 2);
+        const ms1 = Math.floor(d.getMilliseconds() / 100);
+        const ms3 = pad(d.getMilliseconds(), 3);
+        liveClock.textContent = `${hh}:${mm}:${ss}.${ms1}`;
+        jitterClock.textContent = `${hh}:${mm}:${ss}.${ms3}`;
+
+        // 2. Advance MIDI Playhead synced to BPM (2 eighth-note steps per beat)
+        if (!state.reducedMotion) {
+          const stepsPerSecond = (state.bpm / 60) * 2;
+          state.playheadPos = (state.playheadPos + dt * stepsPerSecond) % state.steps;
+        }
+
+        const currentStep = Math.floor(state.playheadPos);
+        if (currentStep !== state.lastStepIndex) {
+          state.lastStepIndex = currentStep;
+          const barIdx = Math.floor(currentStep / 8);
+
+          // Update bar/step readout & chord progression
+          beatStepReadout.textContent = `BAR ${pad(barIdx + 1, 2)} · ${pad(currentStep + 1, 2)}/32`;
+          activeChordReadout.textContent = CHORD_NAMES[barIdx];
+          chordCells.forEach((el, i) => {
+            el.style.color = i === barIdx ? "#1E88E5" : "#9E9E9A";
+            el.style.fontWeight = i === barIdx ? "500" : "400";
+          });
+
+          // Trigger beat percussion pulses
+          if (currentStep % 4 === 0) {
+            state.beatEnergy.kick = 1;
+            playMicroPerc("kick");
+          }
+          if (currentStep % 8 === 4) {
+            state.beatEnergy.snare = 0.92;
+            playMicroPerc("snare");
+          }
+          if (currentStep % 2 === 1 || currentStep % 8 === 6) {
+            state.beatEnergy.hihat = 0.78;
+            playMicroPerc("hihat");
+          }
+
+          // Trigger active notes at this step
+          for (let r = 0; r < state.rows; r++) {
+            if (state.notes.has(`${r},${currentStep}`)) {
+              state.beatEnergy.note = 1;
+              playTone(PITCH_FREQS[r], 0.32, 0.22);
+            }
+          }
+        }
+
+        // 3. Smooth energy decay for meters & oscilloscope
+        const decay = Math.exp(-dt * 9.5);
+        state.beatEnergy.kick *= decay;
+        state.beatEnergy.snare *= decay;
+        state.beatEnergy.hihat *= Math.exp(-dt * 14);
+        state.beatEnergy.note *= Math.exp(-dt * 7);
+        state.cursorVel *= Math.exp(-dt * 6);
+
+        // Update 3 horizontal signal meters
+        const kPct = Math.round(10 + state.beatEnergy.kick * 86);
+        const sPct = Math.round(6 + state.beatEnergy.snare * 84);
+        const hPct = Math.round(12 + state.beatEnergy.hihat * 76);
+        meterKick.style.width = `${kPct}%`;
+        meterSnare.style.width = `${sPct}%`;
+        meterHihat.style.width = `${hPct}%`;
+
+        valKick.textContent = `${Math.round(-36 + (kPct / 100) * 34)}dB`;
+        valSnare.textContent = `${Math.round(-38 + (sPct / 100) * 35)}dB`;
+        valHihat.textContent = `${Math.round(-34 + (hPct / 100) * 30)}dB`;
+
+        // Update inner beat-phase SVG arc
+        const beatFrac = (state.playheadPos % 8) / 8;
+        const innerCirc = 289.03;
+        arcBeat.style.strokeDashoffset = (innerCirc * (1 - beatFrac)).toFixed(2);
+
+        // 4. Draw Canvases
+        drawMidiStage();
+        drawOscilloscope(dt);
+
+        requestAnimationFrame(tickLoop);
+      }
+
+      /* =======================================================================
+         09. SECTION 03 LAB: TYPOGRAPHY TESTER, PALETTE SWATCHES, MOTION PULSE
+         ======================================================================= */
+      const typeInput = document.getElementById("typeInput");
+      const specimenWrap = document.getElementById("specimenWrap");
+      const specimenText = document.getElementById("specimenText");
+      const opticalGuides = document.getElementById("opticalGuides");
+      const toggleGuides = document.getElementById("toggleGuides");
+      const toggleTnum = document.getElementById("toggleTnum");
+      const togglePalt = document.getElementById("togglePalt");
+      const jitterStatus = document.getElementById("jitterStatus");
+      const paltSample = document.getElementById("paltSample");
+
+      const PRESET_TEXTS = {
+        mix: "50秒碧落飛行 — 여백과 1px 그리드의 계측 0123456789",
+        telemetry: "BPM 162 // 01:42:08.409 — PHASE 03 [37.5665°N]",
+        spec: "SPEC.00 / EDITORIAL TECHNICAL MINIMALISM / 12-COL"
+      };
+
+      // Wrap CJK Japanese kana/kanji sequences with <span lang="ja"> cleanly for authentic palt verification
+      function renderSpecimen() {
+        const raw = typeInput.value || " ";
+        specimenText.textContent = "";
+
+        // Segment Japanese/Kanji runs vs other characters safely without innerHTML injection
+        const jaRegex = /([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]+)/g;
+        const parts = raw.split(jaRegex);
+        parts.forEach((part) => {
+          if (!part) return;
+          if (jaRegex.test(part)) {
+            const span = document.createElement("span");
+            span.setAttribute("lang", "ja");
+            span.textContent = part;
+            span.style.fontFeatureSettings = state.paltOn ? '"palt" 1' : '"palt" 0';
+            specimenText.appendChild(span);
+          } else {
+            specimenText.appendChild(document.createTextNode(part));
+          }
+          jaRegex.lastIndex = 0;
+        });
+
+        // Apply font role
+        if (state.fontRole === "display") {
+          specimenWrap.style.fontFamily = "var(--font-sans)";
+          specimenWrap.style.fontWeight = "300";
+          specimenWrap.style.letterSpacing = "0.04em";
+          specimenWrap.style.textTransform = "none";
+        } else if (state.fontRole === "mono") {
+          specimenWrap.style.fontFamily = "var(--font-mono)";
+          specimenWrap.style.fontWeight = "400";
+          specimenWrap.style.letterSpacing = "-0.02em";
+          specimenWrap.style.textTransform = "none";
+        } else {
+          specimenWrap.style.fontFamily = "var(--font-spec)";
+          specimenWrap.style.fontWeight = "500";
+          specimenWrap.style.letterSpacing = "0.12em";
+          specimenWrap.style.textTransform = "uppercase";
+        }
+
+        // Apply Tabular Nums state to specimen & live jitter monitor
+        const tnumCss = state.tnumOn ? '"tnum" 1, "zero" 1' : '"tnum" 0, "pnum" 1';
+        specimenWrap.style.fontVariantNumeric = state.tnumOn ? "tabular-nums slashed-zero" : "proportional-nums";
+        specimenWrap.style.fontFeatureSettings = tnumCss;
+
+        jitterClock.style.fontVariantNumeric = state.tnumOn ? "tabular-nums" : "proportional-nums";
+        jitterClock.style.fontFeatureSettings = state.tnumOn ? '"tnum" 1' : '"tnum" 0, "pnum" 1';
+        jitterStatus.textContent = state.tnumOn ? "TNUM=1 · STABLE" : "TNUM=0 · PROPORTIONAL";
+        jitterStatus.style.color = state.tnumOn ? "#1E88E5" : "#9E9E9A";
+
+        // Apply PALT to dedicated Japanese sample
+        paltSample.style.fontFeatureSettings = state.paltOn ? '"palt" 1' : '"palt" 0';
+      }
+
+      typeInput.addEventListener("input", renderSpecimen);
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          const key = btn.getAttribute("data-preset");
+          typeInput.value = PRESET_TEXTS[key];
+          renderSpecimen();
+        });
+      });
+
+      toggleGuides.addEventListener("click", () => {
+        state.guidesOn = !state.guidesOn;
+        toggleGuides.textContent = `[GUIDES: ${state.guidesOn ? "ON" : "OFF"}]`;
+        toggleGuides.classList.toggle("is-active", state.guidesOn);
+        toggleGuides.setAttribute("aria-pressed", String(state.guidesOn));
+        opticalGuides.classList.toggle("is-visible", state.guidesOn);
+      });
+
+      toggleTnum.addEventListener("click", () => {
+        state.tnumOn = !state.tnumOn;
+        toggleTnum.textContent = `[TABULAR-NUMS: ${state.tnumOn ? "ON" : "OFF"}]`;
+        toggleTnum.classList.toggle("is-active", state.tnumOn);
+        toggleTnum.setAttribute("aria-pressed", String(state.tnumOn));
+        renderSpecimen();
+      });
+
+      togglePalt.addEventListener("click", () => {
+        state.paltOn = !state.paltOn;
+        togglePalt.textContent = `[JA PALT: ${state.paltOn ? "ON" : "OFF"}]`;
+        togglePalt.classList.toggle("is-active", state.paltOn);
+        togglePalt.setAttribute("aria-pressed", String(state.paltOn));
+        renderSpecimen();
+      });
+
+      document.querySelectorAll(".role-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const role = btn.getAttribute("data-role");
+          state.fontRole = role;
+          document.querySelectorAll(".role-btn").forEach((b) => {
+            const r = b.getAttribute("data-role");
+            const active = r === role;
+            b.classList.toggle("is-active", active);
+            const rawLabel =
+              r === "display" ? "DISPLAY 300" : r === "mono" ? "MONO TELEMETRY" : "CONDENSED SPEC";
+            b.textContent = active ? `[${rawLabel}]` : rawLabel;
+          });
+          renderSpecimen();
+        });
+      });
+
+      renderSpecimen();
+
+      // Render Design Token Swatches (Click to Copy)
+      const swatchList = document.getElementById("swatchList");
+      PALETTE_TOKENS.forEach((tok) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch-row";
+        btn.setAttribute("title", `Copy ${tok.name}: ${tok.hex}`);
+
+        const chip = document.createElement("span");
+        chip.className = "swatch-chip";
+        chip.style.backgroundColor = tok.hex;
+
+        const nameWrap = document.createElement("span");
+        nameWrap.className = "telemetry text-[11px] text-[#222222] truncate";
+        nameWrap.textContent = tok.name;
+
+        const hexEl = document.createElement("span");
+        hexEl.className = "telemetry text-[11px] text-[#6E6E6B]";
+        hexEl.textContent = tok.hex;
+
+        btn.appendChild(chip);
+        btn.appendChild(nameWrap);
+        btn.appendChild(hexEl);
+
+        let copyTimer = null;
+        btn.addEventListener("click", () => {
+          copyTextSafely(`${tok.name}: ${tok.hex};`);
+          hexEl.textContent = "[COPIED]";
+          hexEl.style.color = "#1E88E5";
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => {
+            hexEl.textContent = tok.hex;
+            hexEl.style.color = "#6E6E6B";
+          }, 1100);
+        });
+
+        swatchList.appendChild(btn);
+      });
+
+      // Motion Grammar Comparator Trigger
+      const btnTriggerPulse = document.getElementById("btnTriggerPulse");
+      const dotPrecision = document.getElementById("dotPrecision");
+      const dotStep = document.getElementById("dotStep");
+      const dotBounce = document.getElementById("dotBounce");
+
+      function triggerMotionPulse() {
+        dotPrecision.classList.remove("anim-precision");
+        dotStep.classList.remove("anim-step");
+        dotBounce.classList.remove("anim-bounce");
+        // Force reflow for synchronized launch
+        void dotPrecision.offsetWidth;
+        dotPrecision.classList.add("anim-precision");
+        dotStep.classList.add("anim-step");
+        dotBounce.classList.add("anim-bounce");
+        if (state.audioEnabled) {
+          playTone(659.25, 0.12, 0.14);
+        }
+      }
+
+      btnTriggerPulse.addEventListener("click", triggerMotionPulse);
+
+      /* =======================================================================
+         10. SECTION 04: SPEC SHEET ARCHIVE TABLE, FILTER & INLINE DRAWER
+         ======================================================================= */
+      const archiveRowsEl = document.getElementById("archiveRows");
+      const archiveCountEl = document.getElementById("archiveCount");
+
+      function renderArchiveRows() {
+        const filtered =
+          state.activeFilter === "ALL"
+            ? ARCHIVE_ENTRIES
+            : ARCHIVE_ENTRIES.filter((e) => e.category === state.activeFilter);
+
+        archiveCountEl.textContent = `${pad(filtered.length, 2)} / ${pad(ARCHIVE_ENTRIES.length, 2)}`;
+        archiveRowsEl.textContent = "";
+
+        const dict = I18N[state.lang].archive;
+
+        filtered.forEach((item) => {
+          const isOpen = state.expandedRowId === item.id;
+          const wrapper = document.createElement("div");
+          wrapper.className = "bg-[#F4F4F2]";
+
+          // Row button
+          const rowBtn = document.createElement("button");
+          rowBtn.type = "button";
+          rowBtn.className = "archive-row-btn";
+          rowBtn.setAttribute("aria-expanded", String(isOpen));
+
+          // Col 1: ID + 4px active square dot
+          const colId = document.createElement("span");
+          colId.className = "flex items-center gap-2 telemetry text-[12px] text-[#6E6E6B]";
+          const dot = document.createElement("span");
+          dot.className = "row-active-dot";
+          const idTxt = document.createElement("span");
+          idTxt.textContent = item.id;
+          colId.appendChild(dot);
+          colId.appendChild(idTxt);
+
+          // Col 2: Localized Title
+          const colTitle = document.createElement("span");
+          colTitle.className = "text-[13.5px] text-[#222222] font-normal pr-2";
+          colTitle.textContent = item.title[state.lang];
+
+          // Col 3: Category
+          const colCat = document.createElement("span");
+          colCat.className = "archive-col-cat spec-label text-[11.5px] text-[#6E6E6B]";
+          colCat.textContent = item.category;
+
+          // Col 4: Metric / Spec
+          const colMetric = document.createElement("span");
+          colMetric.className = "archive-col-metric telemetry text-[11.5px] text-[#6E6E6B]";
+          colMetric.textContent = item.metric;
+
+          // Col 5: 7-Segment Signal Level Meter
+          const colLevel = document.createElement("span");
+          colLevel.className = "archive-col-level flex items-center justify-end gap-2";
+          const meter = document.createElement("span");
+          meter.className = "level-meter";
+          meter.setAttribute("aria-label", `Signal level ${item.level} of 7`);
+          for (let seg = 1; seg <= 7; seg++) {
+            const bar = document.createElement("span");
+            bar.className = "level-seg" + (seg <= item.level ? " is-filled" : "");
+            meter.appendChild(bar);
+          }
+          const expandMark = document.createElement("span");
+          expandMark.className = "telemetry text-[11px] text-[#9E9E9A] w-3 text-right";
+          expandMark.textContent = isOpen ? "−" : "+";
+          colLevel.appendChild(meter);
+          colLevel.appendChild(expandMark);
+
+          rowBtn.appendChild(colId);
+          rowBtn.appendChild(colTitle);
+          rowBtn.appendChild(colCat);
+          rowBtn.appendChild(colMetric);
+          rowBtn.appendChild(colLevel);
+
+          // Inline Spec Drawer
+          const drawer = document.createElement("div");
+          drawer.className = "archive-drawer" + (isOpen ? " is-open" : "");
+
+          // Left drawer column: Rationale
+          const leftCol = document.createElement("div");
+          const ratLabel = document.createElement("div");
+          ratLabel.className = "spec-label text-[10px] mb-2";
+          ratLabel.textContent = `${item.id} // ${dict.rationaleLabel}`;
+          const ratBody = document.createElement("p");
+          ratBody.className = "text-[13px] text-[#222222] leading-relaxed m-0";
+          ratBody.textContent = item.rationale[state.lang];
+          leftCol.appendChild(ratLabel);
+          leftCol.appendChild(ratBody);
+
+          // Right drawer column: Exact CSS Snippet + Copy Button
+          const rightCol = document.createElement("div");
+          const snipHead = document.createElement("div");
+          snipHead.className = "flex items-center justify-between mb-1.5";
+          const snipLabel = document.createElement("span");
+          snipLabel.className = "spec-label text-[10px]";
+          snipLabel.textContent = dict.snippetLabel;
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "inst-btn text-[10px]";
+          copyBtn.textContent = dict.copyCss;
+          copyBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            copyTextSafely(item.css);
+            copyBtn.textContent = dict.copied;
+            copyBtn.classList.add("is-active");
+            setTimeout(() => {
+              copyBtn.textContent = dict.copyCss;
+              copyBtn.classList.remove("is-active");
+            }, 1100);
+          });
+
+          snipHead.appendChild(snipLabel);
+          snipHead.appendChild(copyBtn);
+
+          const pre = document.createElement("pre");
+          pre.className = "code-spec-block";
+          pre.textContent = item.css;
+
+          rightCol.appendChild(snipHead);
+          rightCol.appendChild(pre);
+
+          drawer.appendChild(leftCol);
+          drawer.appendChild(rightCol);
+
+          rowBtn.addEventListener("click", () => {
+            state.expandedRowId = state.expandedRowId === item.id ? null : item.id;
+            renderArchiveRows();
+          });
+
+          wrapper.appendChild(rowBtn);
+          wrapper.appendChild(drawer);
+          archiveRowsEl.appendChild(wrapper);
+        });
+      }
+
+      // Filter Strip Buttons
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = btn.getAttribute("data-cat");
+          state.activeFilter = cat;
+          document.querySelectorAll(".filter-btn").forEach((b) => {
+            const c = b.getAttribute("data-cat");
+            const active = c === cat;
+            b.classList.toggle("is-active", active);
+            b.textContent = active ? `[ ${c} ]` : c;
+          });
+          renderArchiveRows();
+        });
+      });
+
+      renderArchiveRows();
+
+      /* =======================================================================
+         11. INITIALIZE CANVASES & START ANIMATION LOOP ON WINDOW LOAD
+         ======================================================================= */
+      function handleAllResizes() {
+        resizeMidiCanvas();
+        resizeOscCanvas();
+        updateViewportTelemetry();
+        updateScrollPhase();
+      }
+
+      window.addEventListener("resize", handleAllResizes);
+      if (window.ResizeObserver) {
+        try {
+          const ro = new ResizeObserver(handleAllResizes);
+          ro.observe(midiWrap);
+        } catch (err) {
+          // Fallback to window resize
+        }
+      }
+
+      window.onload = function () {
+        handleAllResizes();
+        updateNotesTelemetry();
+        requestAnimationFrame(tickLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

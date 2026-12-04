@@ -1,0 +1,25 @@
+:root {
+  /* Palette: Off-white Paper & Charcoal Ink (Strictly no pure #000000) */
+  --bg-canvas: #F4F4F2;
+  --bg-surface: #ECECE9;
+  --ink-primary: #222222;
+  --ink-secondary: #6E6E6B;
+  --ink-muted: #9E9E9A;
+  --line-hairline: #D4D4D0;
+  --signal-accent: #1E88E5; /* Live signals, playhead, active dots ONLY */
+
+  /* Typography */
+  --font-pretendard: "Editorial Telemetry Sans", "Pretendard JP Variable";
+  --font-sans: var(--font-pretendard), sans-serif;
+  --font-mono: "Geist Mono", var(--font-pretendard), monospace;
+  --font-spec: "Barlow Condensed", var(--font-sans);
+
+  /* Geometry & Motion */
+  --radius-none: 0px;
+  --border-thin: 1px solid var(--line-hairline);
+  --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  font-family: var(--font-sans);
+}

@@ -1,0 +1,112 @@
+@import "tailwindcss" source("../");
+
+@theme {
+  /* 1. Palette: Paper Canvas, Charcoal Ink & Single Signal Blue */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--line-hairline);
+  --color-hairline-subtle: #e2e2de;
+  --color-signal: var(--signal-accent);
+
+  /* 3. Geometry & Precision Motion */
+  --radius-none: 0px;
+  --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-snap: 140ms;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-radius: 0px; /* 직각 지오메트리 강제 */
+  }
+
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    line-height: 1.6;
+    letter-spacing: -0.015em;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* 일본어 구간: 가나·문장부호 비례 자간(palt) 및 줄바꿈 보정 */
+  :lang(ja) {
+    word-break: normal;
+    overflow-wrap: anywhere;
+    font-feature-settings: "palt" 1;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* 텔레메트리 수치: 자릿수 변동 시 떨림 차단 + 사선 0 */
+@utility telemetry-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  letter-spacing: -0.02em;
+}
+
+/* 장비 스펙 라벨 (PHASE 01, CHORDS, ALT 등) */
+@utility spec-label {
+  font-family: var(--font-spec);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-secondary);
+}
+
+/* 서정적 에디토리얼 타이틀 */
+@utility editorial-title {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+}
+
+/* 확대·축소 시에도 1px 선 두께 유지 (지도·파형 SVG 공용) */
+@utility vector-hairline {
+  vector-effect: non-scaling-stroke;
+}
+
+.instrument-control {
+  min-height: 28px;
+  border: 1px solid var(--color-hairline);
+  color: var(--color-ink-primary);
+  background: var(--color-canvas);
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.instrument-control:hover:not(:disabled),
+.instrument-control[aria-pressed="true"] {
+  background: var(--color-surface);
+  border-color: var(--color-ink-secondary);
+}
+
+.instrument-control[aria-pressed="true"] {
+  border-bottom-color: var(--color-signal);
+}
+
+.instrument-control:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.instrument-control:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: -2px;
+}

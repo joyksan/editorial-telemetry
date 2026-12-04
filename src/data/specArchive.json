@@ -1,0 +1,138 @@
+[
+  {
+    "id": "001",
+    "title": {
+      "ko": "新目鳥 — 「50秒碧落飛行」 신호 기보법",
+      "ja": "新目鳥 — 「50秒碧落飛行」信号記譜法",
+      "en": "Symmetori — 50秒碧落飛行 Signal Notation"
+    },
+    "category": "FUI",
+    "metric": "BPM 162 / 1PX BAR",
+    "level": 7,
+    "rationale": {
+      "ko": "공격적인 다크 SF HUD를 벗어나 종이 악보와 음향 계측기 스펙 시트의 정서를 웹으로 번역합니다. 대기 중인 데이터는 무채색으로 누르고, 재생 헤드가 교차하는 순간에만 시그널 블루를 점등합니다.",
+      "ja": "攻撃的なダークSF HUDから離れ、紙の楽譜と音響計器のスペックシートの情緒をWebへ翻訳。待機データはグレーに抑え、再生ヘッドが交差する瞬間のみシグナルブルーを点灯させます。",
+      "en": "Translates dark sci-fi HUDs into a paper musical score and audio spec sheet. Idle notation recedes into muted gray while Signal Blue illuminates strictly upon playhead intersection."
+    },
+    "css": ".midi-note { fill: #B8B8B3; rx: 0; }\n.midi-note.is-active { fill: var(--signal-accent); }\n.playhead { stroke: #1E88E5; stroke-width: 1px; }"
+  },
+  {
+    "id": "002",
+    "title": {
+      "ko": "Gap 기반 1px 스위스 셸 아키텍처",
+      "ja": "Gap駆動 1px スイスシェル構造",
+      "en": "Gap-Driven 1px Swiss Shell Architecture"
+    },
+    "category": "SWISS",
+    "metric": "GAP 1PX / 0PX RAD",
+    "level": 7,
+    "rationale": {
+      "ko": "각 셀에 border를 개별 지정하면 인접 경계에서 2px 이중선이 발생합니다. 부모 그리드의 background를 헤어라인 색으로 채우고 gap: 1px을 부여해 모든 뷰포트에서 오차 없는 1px 선을 유지합니다.",
+      "ja": "各セルに個別のborderを指定すると境界が2pxに重なります。親グリッドの背景を線色で塗りgap: 1pxとすることで、全ブレークポイントで誤差のない1px線を維持します。",
+      "en": "Individual cell borders collide into heavy 2px seams. Filling the parent container with --line-hairline and applying gap: 1px guarantees razor-clean 1px hairlines across all viewports."
+    },
+    "css": ".swiss-shell {\n  background: var(--line-hairline);\n  border: 1px solid var(--line-hairline);\n  display: grid;\n  grid-template-columns: repeat(12, minmax(0, 1fr));\n  gap: 1px;\n}"
+  },
+  {
+    "id": "003",
+    "title": {
+      "ko": "Pretendard JP + Geist Mono 다국어 매트릭스",
+      "ja": "Pretendard JP + Geist Mono 多言語マトリクス",
+      "en": "Pretendard JP + Geist Mono Baseline Matrix"
+    },
+    "category": "TYPOGRAPHY",
+    "metric": "KO·JA·EN ALIGN",
+    "level": 6,
+    "rationale": {
+      "ko": "한글·일본어·영문이 한 줄에 공존할 때 기준선 단차를 막기 위해 Pretendard JP Variable을 중심축으로 삼고, 일본어 구간에는 :lang(ja)로 palt 비례 메트릭을 활성화합니다.",
+      "ja": "韓・日・英が混在する行でのベースライン段差を防ぐためPretendard JP Variableを軸とし、日本語箇所には:lang(ja)でpaltプロポーショナルメトリクスを適用します。",
+      "en": "Prevents baseline drift across mixed KO/JA/EN copy using Pretendard JP Variable as the primary axis, activating OpenType 'palt' proportional metrics automatically via :lang(ja)."
+    },
+    "css": ":lang(ja) {\n  font-feature-settings: \"palt\" 1;\n  letter-spacing: 0.02em;\n  word-break: normal;\n}"
+  },
+  {
+    "id": "004",
+    "title": {
+      "ko": "단일 시그널 컬러 절제 규율",
+      "ja": "単一シグナルカラーの節制規律",
+      "en": "Single Signal Color Discipline"
+    },
+    "category": "FUI",
+    "metric": "#1E88E5 / <3% AREA",
+    "level": 7,
+    "rationale": {
+      "ko": "화면 면적의 97% 이상을 오프화이트와 4단계 차콜로 눌러두어야 단 4px의 시그널 블루 사각 도트 하나가 즉각적인 시선 앵커로 작동합니다. 그라데이션과 다색 배지는 금지합니다.",
+      "ja": "画面の97%以上をオフホワイトと4段階のチャコールに抑えることで、わずか4pxの青い角ドットが即座に視線アンカーとして機能します。グラデーションは禁止します。",
+      "en": "Holding 97%+ of viewport area in warm off-white and charcoal lets a single 4px Signal Blue square dot command immediate focus. Gradients and decorative multi-color badges are banned."
+    },
+    "css": ":root {\n  --bg-canvas: #F4F4F2;\n  --ink-primary: #222222;\n  --signal-accent: #1E88E5; /* Live state only */\n}"
+  },
+  {
+    "id": "005",
+    "title": {
+      "ko": "정밀 감속 커브 & 디지털 스텝 모션",
+      "ja": "精密減速カーブ＆デジタルステップモーション",
+      "en": "Precision Deceleration Curve & Step Motion"
+    },
+    "category": "MOTION",
+    "metric": "0.16, 1, 0.3, 1",
+    "level": 6,
+    "rationale": {
+      "ko": "통통 튀는 스프링 탄성은 계측기의 신뢰감을 훼손합니다. 즉각적인 초기 반응 후 오버슈트 없이 정지하는 cubic-bezier(0.16, 1, 0.3, 1)과 짧은 steps() 전환만 채택합니다.",
+      "ja": "弾むスプリング表現は計器の信頼感を損ないます。即座に反応してオーバーシュートせず静止するcubic-bezier(0.16, 1, 0.3, 1)と短いsteps()のみを採用します。",
+      "en": "Spring overshoots undermine instrument clarity. Transitions use an exponential precision deceleration curve or crisp stepped transitions for state changes."
+    },
+    "css": ":root {\n  --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);\n}\n.row { transition: background-color 140ms var(--ease-precision); }"
+  },
+  {
+    "id": "006",
+    "title": {
+      "ko": "Tabular-Nums 실시간 수치 흔들림 차단",
+      "ja": "Tabular-Nums 数値ジッター防止",
+      "en": "Tabular-Nums Anti-Jitter Telemetry"
+    },
+    "category": "TELEMETRY",
+    "metric": "TNUM 1 / ZERO 1",
+    "level": 5,
+    "rationale": {
+      "ko": "밀리초 시계, 스크롤 좌표, BPM 카운터가 60Hz로 갱신될 때 숫자 폭이 변하면 옆 텍스트가 떨립니다. tabular-nums와 slashed-zero를 강제해 기계적 안정성을 확보합니다.",
+      "ja": "ミリ秒時計やスクロール座標が60Hzで更新される際、数字幅が変わると隣接要素が揺れます。tabular-numsとslashed-zeroの指定で機械的な安定性を保ちます。",
+      "en": "Prevents horizontal jitter on 60Hz clocks, cursor readouts, and scroll metrics by locking every digit to uniform tabular widths with slashed-zero clarity."
+    },
+    "css": ".telemetry {\n  font-family: var(--font-mono);\n  font-variant-numeric: tabular-nums slashed-zero;\n  font-feature-settings: \"tnum\" 1, \"zero\" 1;\n}"
+  },
+  {
+    "id": "007",
+    "title": {
+      "ko": "Teenage Engineering 스펙 시트 논리",
+      "ja": "Teenage Engineering スペックシート論理",
+      "en": "Teenage Engineering Spec Sheet Logic"
+    },
+    "category": "SWISS",
+    "metric": "FLAT / NO SHADOW",
+    "level": 6,
+    "rationale": {
+      "ko": "산업용 하드웨어 매뉴얼처럼 장식적 레이어를 제거하고, 호버 시 확대나 그림자 대신 [ LABEL ] 브래킷, 배경 반전, 4px 도트 점등으로 상태를 명료하게 전달합니다.",
+      "ja": "産業用ハードウェアマニュアルのように装飾層を排し、ホバー時は拡大や影の代わりに[ LABEL ]ブラケット、色反転、4pxドット点灯で状態を明示します。",
+      "en": "Borrows industrial hardware manual discipline: hover states communicate via bracket notation, flat surface shifts, or color inversion rather than elevation shadows."
+    },
+    "css": ".inst-btn:hover {\n  background-color: var(--ink-primary);\n  color: var(--bg-canvas);\n  box-shadow: none;\n}"
+  },
+  {
+    "id": "008",
+    "title": {
+      "ko": "Vectorheart & tDR 마이크로 타이포그래피",
+      "ja": "Vectorheart & tDR マイクロタイポグラフィ",
+      "en": "Vectorheart Micro-Typography Texture"
+    },
+    "category": "TYPOGRAPHY",
+    "metric": "11PX / +0.14EM",
+    "level": 5,
+    "rationale": {
+      "ko": "The Designers Republic 계보의 마이크로 타이포그래피를 현대적으로 정제합니다. 10~12px의 장평 축소 대문자 라벨과 좌표 표기는 정보이자 화면의 정밀도를 높이는 그래픽 질감입니다.",
+      "ja": "tDR系譜のマイクロタイポグラフィを現代的に精製。10〜12pxの長体大文字ラベルと座標表記は、情報であると同時に画面の精度を高める視覚テクスチャです。",
+      "en": "Distills The Designers Republic micro-typography heritage into clean 11–12px condensed uppercase labels that act simultaneously as metadata and high-precision visual texture."
+    },
+    "css": ".spec-label {\n  font-family: var(--font-spec);\n  font-size: 0.75rem;\n  letter-spacing: 0.14em;\n  text-transform: uppercase;\n}"
+  }
+]

@@ -1,0 +1,60 @@
+.transit-map:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: -2px;
+}
+
+.transit-map .contour-label,
+.transit-map .station-label {
+  paint-order: stroke;
+  stroke: var(--color-canvas);
+  stroke-width: calc(2.5px * var(--map-unit));
+  pointer-events: none;
+}
+
+.transit-map .contour-label {
+  font-size: calc(9px * var(--map-unit));
+  fill: var(--color-ink-secondary);
+}
+
+.transit-map .station-label {
+  font-size: calc(10px * var(--map-unit));
+  fill: var(--color-ink-primary);
+  translate: calc(var(--label-x) * var(--map-unit)) calc(var(--label-y) * var(--map-unit));
+}
+
+.transit-map .map-marker {
+  cursor: pointer;
+}
+
+.transit-map .marker-hit {
+  r: calc(8px * var(--map-unit));
+}
+
+.transit-map .station-dot {
+  r: calc(3.2px * var(--map-unit));
+  fill: var(--color-canvas);
+  stroke: var(--color-ink-primary);
+}
+
+.transit-map .train-dot {
+  r: calc(3.4px * var(--map-unit));
+  fill: var(--color-ink-secondary);
+}
+
+.transit-map .map-marker[aria-pressed="true"] :is(.station-dot, .train-dot),
+.transit-map .map-marker[data-preview="true"] .station-dot,
+.transit-map .map-marker:focus-visible :is(.station-dot, .train-dot) {
+  r: calc(4.8px * var(--map-unit));
+  fill: var(--color-signal);
+}
+
+@media (max-width: 640px) {
+  .transit-map .contour-label,
+  .transit-map .station-label:not(.terminal-label) {
+    visibility: hidden;
+  }
+
+  .transit-map .map-marker:is(:focus-visible, [aria-pressed="true"]) .station-label {
+    visibility: visible;
+  }
+}

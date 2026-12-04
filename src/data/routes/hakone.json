@@ -1,0 +1,215 @@
+{
+  "id": "hakone",
+  "lengthKm": 8.9,
+  "headway": 15,
+  "defaultSimMin": 854.2,
+  "mode": "single",
+  "terrainKey": "contour",
+  "maxAltChart": 600,
+  "minAltChart": 0,
+  "focusBox": [
+    410,
+    210,
+    310,
+    290
+  ],
+  "latBounds": [
+    35.258,
+    35.226
+  ],
+  "lonBounds": [
+    139.035,
+    139.109
+  ],
+  "specMeta": {
+    "ko": "8.9 KM · 96M → 541M · 최대 구배 80‰ · Z자 스위치백 3곳",
+    "ja": "8.9 KM · 96M → 541M · 最急勾配 80‰ · スイッチバック3箇所",
+    "en": "8.9 KM · 96M → 541M · MAX 80‰ · 3 Z-SWITCHBACKS"
+  },
+  "schedMeta": {
+    "ko": "15분 주기 · 단선 교행",
+    "ja": "15分パターン · 単線交換",
+    "en": "H=15M · SINGLE TRACK"
+  },
+  "footerLeft": "35.2333° N, 139.1039° E // HAKONE, KANAGAWA",
+  "footerCenter": "1435MM GAUGE · DC 750V · MAX 80‰ · 3 Z-SWITCHBACKS",
+  "dirLabels": {
+    "FWD": {
+      "ko": "상행 → 고라",
+      "ja": "登り → 強羅",
+      "en": "UP → GORA"
+    },
+    "REV": {
+      "ko": "하행 → 유모토",
+      "ja": "下り → 湯本",
+      "en": "DN → YUMOTO"
+    }
+  },
+  "dirShort": {
+    "FWD": "→OH57",
+    "REV": "→OH51"
+  },
+  "stocks": [
+    "SERIES 3000 ALLEGRIA",
+    "SERIES 2000 ST. MORITZ",
+    "SERIES 1000 BERNINA"
+  ],
+  "stations": [
+    {
+      "id": "OH51",
+      "km": 0,
+      "alt": 96,
+      "tFwd": 0,
+      "dwell": 0,
+      "pass": false,
+      "sb": null,
+      "x": 846,
+      "y": 478,
+      "lx": 8,
+      "ly": 18,
+      "anchor": "end",
+      "ko": "하코네유모토",
+      "ja": "箱根湯本",
+      "en": "Hakone-Yumoto"
+    },
+    {
+      "id": "OH52",
+      "km": 1,
+      "alt": 153,
+      "tFwd": 3.1,
+      "dwell": 0.45,
+      "pass": false,
+      "sb": null,
+      "x": 730,
+      "y": 426,
+      "lx": 8,
+      "ly": -10,
+      "anchor": "start",
+      "ko": "도노사와",
+      "ja": "塔ノ沢",
+      "en": "Tonosawa"
+    },
+    {
+      "id": "SIG1",
+      "km": 2.5,
+      "alt": 222,
+      "tFwd": 7.5,
+      "dwell": 1.5,
+      "pass": true,
+      "sb": "SB-1",
+      "x": 562,
+      "y": 444,
+      "lx": -8,
+      "ly": 17,
+      "anchor": "end",
+      "ko": "데야마 신호장",
+      "ja": "出山信号場",
+      "en": "Deyama SB",
+      "signalOnly": true
+    },
+    {
+      "id": "OH53",
+      "km": 3.8,
+      "alt": 337,
+      "tFwd": 15,
+      "dwell": 1.8,
+      "pass": true,
+      "sb": "SB-2",
+      "x": 632,
+      "y": 336,
+      "lx": 11,
+      "ly": 4,
+      "anchor": "start",
+      "ko": "오히라다이",
+      "ja": "大平台",
+      "en": "Ohiradai"
+    },
+    {
+      "id": "SIG3",
+      "km": 4.5,
+      "alt": 359,
+      "tFwd": 22.5,
+      "dwell": 1.5,
+      "pass": true,
+      "sb": "SB-3",
+      "x": 504,
+      "y": 306,
+      "lx": -10,
+      "ly": 14,
+      "anchor": "end",
+      "ko": "가미오히라다이",
+      "ja": "上大平台信号場",
+      "en": "Kami-Ohiradai SB",
+      "signalOnly": true
+    },
+    {
+      "id": "OH54",
+      "km": 6.1,
+      "alt": 436,
+      "tFwd": 26.5,
+      "dwell": 0.5,
+      "pass": false,
+      "sb": null,
+      "x": 448,
+      "y": 210,
+      "lx": 0,
+      "ly": -12,
+      "anchor": "middle",
+      "ko": "미야노시타",
+      "ja": "宮ノ下",
+      "en": "Miyanoshita"
+    },
+    {
+      "id": "OH55",
+      "km": 7.4,
+      "alt": 523,
+      "tFwd": 30,
+      "dwell": 1.1,
+      "pass": true,
+      "sb": null,
+      "x": 318,
+      "y": 262,
+      "lx": -4,
+      "ly": 17,
+      "anchor": "middle",
+      "ko": "고와키다니",
+      "ja": "小涌谷",
+      "en": "Kowakidani"
+    },
+    {
+      "id": "OH56",
+      "km": 8.2,
+      "alt": 539,
+      "tFwd": 33.4,
+      "dwell": 0.45,
+      "pass": false,
+      "sb": null,
+      "x": 236,
+      "y": 184,
+      "lx": 10,
+      "ly": -8,
+      "anchor": "start",
+      "ko": "조각의 숲",
+      "ja": "彫刻の森",
+      "en": "Chokoku-no-Mori"
+    },
+    {
+      "id": "OH57",
+      "km": 8.9,
+      "alt": 541,
+      "tFwd": 36.5,
+      "dwell": 0,
+      "pass": false,
+      "sb": null,
+      "x": 168,
+      "y": 116,
+      "lx": -10,
+      "ly": -8,
+      "anchor": "end",
+      "ko": "고라",
+      "ja": "強羅",
+      "en": "Gora"
+    }
+  ],
+  "revMirrorConst": 45
+}

@@ -1,0 +1,12 @@
+Editorial Telemetry Sans is a renamed UI subset of Pretendard JP Variable v1.3.9.
+The complete Pretendard JP Variable font is the original release file.
+Source: https://github.com/orioncactus/pretendard/releases/tag/v1.3.9
+License: pretendard.txt
+
+Geist Mono 1.701 is a WOFF2 conversion of the Google Fonts variable TTF.
+Source: https://github.com/google/fonts/tree/main/ofl/geistmono
+License: geist-mono.txt
+
+Barlow Condensed 1.408 is a WOFF2 conversion of the Google Fonts TTFs.
+Source: https://github.com/google/fonts/tree/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlowcondensed
+License: barlow-condensed.txt
