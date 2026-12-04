@@ -53,7 +53,7 @@ export const SIGNAL_I18N: Record<LangCode, SignalText> = {
     title: "50초 벽락비행",
     subtitle: "정밀 계측 레이어와 서정적 대기 신호의 동기화",
     scoreLabel: "01D / 종이 악보 MIDI 시퀀서 (셀 클릭으로 노트 편집)",
-    hint: "뷰파인더 위에서 커서를 움직여 적경·적위(RA/DEC)를 추적하세요",
+    hint: "포인터·터치·방향키로 적경과 적위 추적",
     scenes: { paper: "PAPER", dusk: "DUSK", lunar: "LUNAR" },
   },
   ja: {
@@ -61,7 +61,7 @@ export const SIGNAL_I18N: Record<LangCode, SignalText> = {
     title: "50秒碧落飛行",
     subtitle: "精密計測レイヤーと叙情的な大気信号の同期",
     scoreLabel: "01D / 紙面スコア MIDIシーケンサー（セルクリックで編集）",
-    hint: "ファインダー上でカーソルを動かすと赤経・赤緯(RA/DEC)を追尾します",
+    hint: "ポインター・タッチ・矢印キーで赤経と赤緯を追尾",
     scenes: { paper: "PAPER", dusk: "DUSK", lunar: "LUNAR" },
   },
   en: {
@@ -69,7 +69,7 @@ export const SIGNAL_I18N: Record<LangCode, SignalText> = {
     title: "50s Azure Flight",
     subtitle: "Synchronizing precision telemetry with lyrical atmospheric cues",
     scoreLabel: "01D / PAPER MIDI SCORE (CLICK CELLS TO EDIT NOTES)",
-    hint: "Move pointer across viewfinder to track live RA / DEC coordinates",
+    hint: "Track RA / DEC with pointer, touch, or arrow keys",
     scenes: { paper: "PAPER", dusk: "DUSK", lunar: "LUNAR" },
   },
 };

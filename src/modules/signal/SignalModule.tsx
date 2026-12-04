@@ -39,7 +39,9 @@ function SegmentMeter({ label, level }: { label: string; level: number }) {
 }
 
 export default function SignalModule() {
-  const { lang, audioEnabled, setPhaseLabel } = useTelemetryStore();
+  const lang = useTelemetryStore((state) => state.lang);
+  const audioEnabled = useTelemetryStore((state) => state.audioEnabled);
+  const setPhaseLabel = useTelemetryStore((state) => state.setPhaseLabel);
   const [scene, setScene] = useState<SceneMode>("paper");
   const [bpm, setBpm] = useState(DEFAULT_BPM);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -180,11 +182,12 @@ export default function SignalModule() {
           {/* 배경 모드 스위치 (PAPER / DUSK / LUNAR) */}
           <div className="flex items-center justify-between border-t border-hairline pt-3 text-[11px]">
             <span className="spec-label">SCENE MODE</span>
-            <div className="flex gap-2">
+            <div className="flex gap-2" role="group" aria-label="Scene mode">
               {SCENES.map((mode) => (
                 <button
                   key={mode}
                   type="button"
+                  aria-pressed={scene === mode}
                   onClick={() => setScene(mode)}
                   className={`telemetry-num cursor-pointer ${
                     scene === mode ? "text-signal font-medium" : "text-ink-muted hover:text-ink-primary"
