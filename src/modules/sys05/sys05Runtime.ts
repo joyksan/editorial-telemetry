@@ -7,7 +7,7 @@ import {
   SYNTH_PRESETS, THEMES, TIMELINE_ITEMS,
 } from "./sys05Data";
 import { useLabSignal } from "./sys05LabSignal";
-import { hashForWorkspace, WORKSPACES, workspaceFromHash, workspaceLabel, workspaceNumber, type Sys05Workspace } from "./sys05Navigation";
+import { hashForWorkspace, WORKSPACES, workspaceFromHash, workspaceLabel, workspaceNumber, type Sys05View, type Sys05Workspace } from "./sys05Navigation";
 
 interface Sys05Elements {
   archBusSvg: SVGSVGElement;
@@ -65,7 +65,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const state = {
     theme: 'paper',
-    ws: 'index' as Sys05Workspace,
+    ws: 'home' as Sys05View,
     lang: 'ko' as Language,
     gridOverlay: false,
     sfxOn: false,
@@ -379,6 +379,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   }
 
   const workspaceHeadings = {
+    index: ['idxScoreLabel', '162 BPM MIDI SIGNAL SCORE'],
     geomap: ['geoHeading', 'GEO_MAP'],
     transit: ['transitHeading', 'TRANSIT'],
     matrix: ['matrixHeading', 'ARCHITECTURE MATRIX & LIVE TOKEN STUDIO'],
@@ -390,7 +391,6 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   } as const;
 
   function animateWorkspaceHeading(workspace: Sys05Workspace) {
-    if (workspace === 'index') return;
     const [id, label] = workspaceHeadings[workspace];
     scrambleText($(id), `[ ${workspaceNumber(workspace)} / ${label} ]`);
   }
@@ -402,6 +402,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   }
 
   function renderWorkspaceNav() {
+    const brand = $('brandHomeBtn');
+    if (state.ws === 'home') brand?.setAttribute('aria-current', 'page');
+    else brand?.removeAttribute('aria-current');
     const nav = $('workspaceNav');
     for (const btn of nav?.querySelectorAll<HTMLElement>('[data-ws]') ?? []) {
       const id = btn.dataset.ws as Sys05Workspace;
@@ -418,7 +421,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       }
     }
     const phase = $('phaseIndicator');
-    if (phase) phase.textContent = 'PHASE ' + workspaceNumber(state.ws);
+    if (phase) phase.textContent = state.ws === 'home' ? 'INTRO' : 'PHASE ' + workspaceNumber(state.ws);
   }
 
   function setBracketedLabel(element: Element, label: string, active: boolean) {
@@ -516,7 +519,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   }
 
   function setWorkspace(request: string | null, silent = false, fromLocation = false) {
-    const ws = WORKSPACES.find((workspace) => workspace === request) ?? 'index';
+    const ws = request === 'home' ? request : WORKSPACES.find((workspace) => workspace === request) ?? 'index';
     state.ws = ws;
     const hash = hashForWorkspace(ws);
     if (!fromLocation && window.location.hash !== hash) window.history.pushState(null, '', hash);
@@ -530,6 +533,10 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     // Defer canvas/layout re-measurement by one frame after display:grid becomes visible.
     animate(function () {
       if (state.ws !== ws) return;
+      if (ws === 'home') {
+        publishLabSignal();
+        return;
+      }
       animateWorkspaceHeading(ws);
       if (ws === 'index') { resizeHeroWave(); renderHeroMidiSvg(); renderIndexArchive(); }
       else if (ws === 'geomap') renderGeoMap();
@@ -542,7 +549,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     });
 
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    if (!silent) pushToast(t('WORKSPACE') + ' -> ' + workspaceLabel(ws), 'SYNC');
+    if (!silent) pushToast(t('WORKSPACE') + ' -> ' + (ws === 'home' ? 'INTRO' : workspaceLabel(ws)), 'SYNC');
   }
 
   function syncWorkspaceFromLocation(silent = false) {
@@ -1186,10 +1193,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       const dots = RESEARCH_REFS.map(function (r) {
         const px = 50 + (r.x / 100) * 520, py = 36 + (r.y / 100) * 248;
         const act = r.id === cur.id;
+        const leftLabel = r.x >= 76;
+        const labelX = px + (leftLabel ? -16 : 16);
         return '<g data-rnode="' + r.id + '" style="cursor:pointer;">' +
+          '<title>' + esc(r.name) + '</title>' +
           (act ? '<circle cx="' + px + '" cy="' + py + '" r="14" fill="var(--signal-soft)" stroke="var(--signal-accent)" stroke-width="1"/>' : '') +
           '<rect x="' + (px - 4) + '" y="' + (py - 4) + '" width="8" height="8" fill="' + (act ? 'var(--signal-accent)' : 'var(--bg-canvas)') + '" stroke="' + (act ? 'var(--signal-accent)' : 'var(--ink-primary)') + '" stroke-width="1.2"/>' +
-          '<text x="' + (px + 9) + '" y="' + (py + 3) + '" class="telemetry" font-size="9.5" fill="' + (act ? 'var(--signal-accent)' : 'var(--ink-primary)') + '">' + esc(r.name.split(' (')[0]) + '</text></g>';
+          '<text x="' + labelX + '" y="' + (py + 3) + '" text-anchor="' + (leftLabel ? 'end' : 'start') + '" class="telemetry" font-size="9.5" fill="' + (act ? 'var(--signal-accent)' : 'var(--ink-primary)') + '">' + esc(r.name.split(' (')[0]) + '</text></g>';
       }).join('');
       mount.innerHTML =
         '<section class="grid-cell span-7 p-5 space-y-3">' +
@@ -1351,7 +1361,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       geomap: 'Korea–Japan Vector Cartography',
       transit: 'Railway Simulation & Line Specifications',
       matrix: 'Architecture Bus & Token Studio',
-      labsig: '16×6 WebAudio Synth, Optical Viewfinder & Comms',
+      labsig: '16×6 WebAudio Synth & Comms',
       timeline: '2023–2026 Gantt Release Ledger',
       typespec: 'Multilingual Type & SVG Cover',
       research: 'JP Web · Swiss Grid · ETM Manifesto',
@@ -1380,7 +1390,12 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       { g: 'LINK', l: 'Open GitHub: github.com/joyksan ↗', fn: function () { window.open(OWNER.github, '_blank', 'noopener,noreferrer'); } },
       { g: 'LINK', l: 'Open X: @bmukna ↗', fn: function () { window.open(OWNER.x, '_blank', 'noopener,noreferrer'); } }
     ];
-    return [...workspaceItems, ...actions.map((action) => ({ ...action, l: t(action.l), search: action.l }))];
+    const intro = 'Open the optical viewfinder and design introduction';
+    return [
+      { g: 'WS', l: 'INTRO — ' + t(intro), search: intro, fn: () => setWorkspace('home') },
+      ...workspaceItems,
+      ...actions.map((action) => ({ ...action, l: t(action.l), search: action.l })),
+    ];
   }
 
   function openCmd() {
@@ -1460,7 +1475,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
             playSynthVoice(SYNTH_PITCHES[r].freq, 0.22, state.audioWave, 0.14);
           }
         }
-          }
+        if (state.ws === 'labsig') renderLabSeq();
+        else if (state.ws === 'home') publishLabSignal();
+      }
     }
 
     // 4. Cursor Velocity Decay & Hero 1px Waveform Canvas
@@ -1547,7 +1564,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     }
 
     // Top HUD
-    on('brandHomeBtn', 'click', function () { setWorkspace('index'); });
+    on('brandHomeBtn', 'click', function () { setWorkspace('home'); });
     on('workspaceNav', 'click', function (e) { const b = closestTarget(e, '[data-ws]'); if (b) setWorkspace(b.getAttribute('data-ws')); });
     on('themeCycleBtn', 'click', function () { setTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); });
     on('langSwitcher', 'click', function (e) { const b = closestTarget(e, '[data-lang]'); if (b) setLanguage(b.getAttribute('data-lang')); });

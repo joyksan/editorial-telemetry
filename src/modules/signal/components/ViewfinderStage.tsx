@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { LangCode } from "../../../stores/useTelemetryStore";
 import { SIGNAL_I18N, type SceneMode } from "../signalData";
 import { ViewfinderArtwork } from "./ViewfinderArtwork";
@@ -10,6 +10,8 @@ interface ViewfinderStageProps {
   isPlaying: boolean;
   activeStep: number;
   energy: number;
+  heading?: ReactNode;
+  sceneSelector?: ReactNode;
 }
 
 const START_POINT = { x: 0.65, y: 0.42 };
@@ -43,7 +45,7 @@ function formatDEC(normY: number) {
   return `${arcSeconds < 0 ? "−" : "+"}${String(degrees).padStart(2, "0")}° ${String(minutes).padStart(2, "0")}′ ${String(seconds).padStart(2, "0")}″`;
 }
 
-export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy }: ViewfinderStageProps) {
+export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy, heading, sceneSelector }: ViewfinderStageProps) {
   const text = SIGNAL_I18N[lang];
   const hintId = useId();
   const [aim, setAim] = useState(START_POINT);
@@ -68,6 +70,7 @@ export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy }: 
   }
 
   function moveWithKeyboard(event: KeyboardEvent<HTMLElement>) {
+    if (event.target !== event.currentTarget) return;
     const direction = DIRECTIONS[event.key as keyof typeof DIRECTIONS];
     if (!direction) return;
     event.preventDefault();
@@ -100,6 +103,7 @@ export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy }: 
 
       <div className="viewfinder__header">
         <span className="viewfinder__label">{text.stageLabel}</span>
+        {sceneSelector}
         <div className="viewfinder__readout telemetry-num">
           <span><span className="viewfinder__coordinate-label">RA</span> {formatRA(aim.x)}</span>
           <span><span className="viewfinder__coordinate-label">DEC</span> {formatDEC(aim.y)}</span>
@@ -115,9 +119,13 @@ export function ViewfinderStage({ scene, lang, isPlaying, activeStep, energy }: 
       </div>
 
       <div className="viewfinder__heading" lang={lang}>
-        <span className="viewfinder__track telemetry-num">TRK // 01 — {text.scenes[scene]}</span>
-        <h1>{text.title}</h1>
-        <p>{text.subtitle}</p>
+        {heading ?? (
+          <>
+            <span className="viewfinder__track telemetry-num">TRK // 01 — {text.scenes[scene]}</span>
+            <h1>{text.title}</h1>
+            <p>{text.subtitle}</p>
+          </>
+        )}
       </div>
 
       <svg

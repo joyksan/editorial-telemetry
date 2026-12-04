@@ -23,9 +23,11 @@ test("the domain entry renders the SYS.05 shell and shared workspace navigation"
   const navigation = header.match(/<nav\b[^>]*aria-label="Workspaces"[^>]*>(.*?)<\/nav>/)?.[1];
   assert.ok(navigation);
   assert.equal(navigation.match(/data-ws=/g)?.length, 9);
-  assert.match(navigation, /data-ws="index" aria-current="page"/);
+  assert.match(header, /id="brandHomeBtn" aria-current="page"/);
   assert.match(navigation, /data-ws="transit"[^>]*><span class="spec-label" lang="en">03 TRANSIT/);
-  assert.match(markup, /<section\b[^>]*id="ws-labsig".*data-scene="paper"/);
+  assert.match(markup, /<section\b[^>]*id="ws-home"[^>]*is-active.*data-scene="paper"/);
+  assert.match(markup, /href="#\/sys05\/index" lang="en">01 INDEX/);
+  assert.equal(markup.match(/data-scene="paper"/g)?.length, 1);
 });
 
 test("TRANSIT keeps its native instruments and the three Archive route specifications", async (context) => {

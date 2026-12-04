@@ -1,4 +1,3 @@
-import { LabViewfinder } from "./LabViewfinder";
 import { WorkspaceTitle } from "./WorkspaceTitle";
 import { workspaceNumber } from "../sys05Navigation";
 
@@ -71,7 +70,6 @@ export function LabSigWorkspace() {
           </div>
         </div>
       </section>
-      <LabViewfinder />
     </section>
   );
 }

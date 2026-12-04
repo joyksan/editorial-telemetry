@@ -340,28 +340,94 @@ body:has(.sys05-surface) {
   }
   .workspace-nav::-webkit-scrollbar { display: none; }
 
-  .lab-viewfinder-toolbar {
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-    padding: 4px 12px;
-    border-bottom: 1px solid var(--line-hairline);
-    font-size: 11px;
+  .landing-workspace .viewfinder {
+    height: auto;
+    min-height: clamp(460px, 64svh, 640px);
+    padding-inline: clamp(22px, 4vw, 52px);
   }
-
-  .lab-viewfinder .viewfinder { height: auto; }
-  .lab-viewfinder .viewfinder__heading { font-family: var(--font-sans); }
-  .lab-viewfinder .viewfinder__figure { animation: sys05-staggerReveal 240ms var(--ease-precision) both; }
-  .lab-viewfinder .telemetry-num {
+  .landing-workspace .viewfinder__heading {
+    width: min(42%, 34rem);
+    font-family: var(--font-sans);
+  }
+  .landing-workspace .viewfinder__heading h1 {
+    font-size: clamp(2.3rem, 4.8vw, 4.85rem);
+    margin-block: 12px 10px;
+    white-space: pre-line;
+  }
+  .landing-workspace .viewfinder__heading p {
+    max-width: 36ch;
+    font-size: 14px;
+    margin: 0 0 18px;
+  }
+  .landing-workspace .viewfinder__figure {
+    width: min(60%, 830px);
+    inset-inline-end: clamp(13px, 3vw, 44px);
+  }
+  .landing-workspace .telemetry-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums slashed-zero;
   }
-  .lab-viewfinder .viewfinder[data-scene="paper"] {
+  .landing-workspace .viewfinder[data-scene="paper"] {
     --vf-rule: var(--map-contour);
     --vf-secondary: var(--ink-secondary);
     --vf-field: var(--bg-canvas);
     --vf-plane: var(--bg-surface);
   }
+  .landing-workspace .viewfinder[data-scene="dusk"] { --vf-ink: #242623; }
+  .landing-scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 10.5px;
+  }
+  .landing-scenes .sys-btn { color: var(--vf-secondary); }
+  .landing-scenes .sys-btn:hover,
+  .landing-scenes .sys-btn[aria-pressed="true"] {
+    color: var(--vf-ink);
+    box-shadow: inset 0 -1px 0 var(--signal-accent);
+  }
+  .landing-workspace .landing-enter {
+    min-height: 34px;
+    padding: 7px 12px;
+    color: var(--vf-ink);
+    border-color: var(--signal-accent);
+    font-size: 11px;
+  }
+  .landing-workspace .landing-enter:hover {
+    color: var(--vf-paper);
+    background-color: var(--vf-ink);
+    border-color: var(--vf-ink);
+  }
+  .landing-lineage,
+  .landing-lineage__copy,
+  .landing-lineage ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+  }
+  .landing-lineage {
+    justify-content: space-between;
+    padding: 12px clamp(17px, 4vw, 52px);
+    font-size: 11px;
+  }
+  .landing-lineage h2,
+  .landing-lineage ul {
+    margin: 0;
+  }
+  .landing-lineage ul {
+    padding: 0;
+    list-style: none;
+    color: var(--ink-secondary);
+  }
+  .landing-workspace.is-active .viewfinder__figure,
+  .landing-workspace.is-active .viewfinder__heading > * {
+    animation: sys05-staggerReveal 240ms var(--ease-precision) both;
+  }
+  .landing-workspace.is-active .viewfinder__figure,
+  .landing-workspace.is-active .viewfinder__heading > h1 { animation-delay: 35ms; }
+  .landing-workspace.is-active .viewfinder__heading > p { animation-delay: 70ms; }
+  .landing-workspace.is-active .landing-enter { animation-delay: 105ms; }
 
   .ws-tab {
     background: transparent;
@@ -648,8 +714,14 @@ body:has(.sys05-surface) {
     .col-date { grid-column: 3; grid-row: 2; text-align: right; }
     .seq-grid { grid-template-columns: 44px repeat(16, minmax(0, 1fr)); }
   }
+  @media (max-width: 639px) {
+    .landing-workspace .viewfinder { min-height: 0; padding-inline: 17px; }
+    .landing-workspace .viewfinder__heading { width: auto; }
+    .landing-workspace .viewfinder__figure { width: 100%; inset-inline-end: auto; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    .landing-workspace.is-active :is(.viewfinder__figure, .viewfinder__heading > *) { animation: none; }
   }
 }
 

@@ -7,29 +7,18 @@ export function Sys05Header() {
         {/* Brand & Live Phase */}
         <div className="flex items-center gap-2.5 shrink-0">
           <span className="signal-dot signal-pulse" aria-hidden="true"></span>
-          <button type="button" id="brandHomeBtn" className="sys-btn telemetry text-[11.5px] font-medium tracking-[0.05em] text-[var(--ink-primary)] p-0 hover:bg-transparent">
+          <button type="button" id="brandHomeBtn" aria-current="page" data-copy-attrs="" title="Return to the introduction" className="sys-btn telemetry text-[11.5px] font-medium tracking-[0.05em] text-[var(--ink-primary)] p-0 hover:bg-transparent">
             BMUKNA // SYS.05
           </button>
-          <span className="hide-md telemetry text-[10px] text-[var(--ink-muted)]" id="phaseIndicator" lang="en">PHASE 01</span>
+          <span className="hide-md telemetry text-[10px] text-[var(--ink-muted)]" id="phaseIndicator" lang="en">INTRO</span>
         </div>
 
         <nav className="workspace-nav" data-copy-attrs="" aria-label="Workspaces" id="workspaceNav">
-          {WORKSPACES.map((workspace) => {
-            const active = workspace === "index";
-            return (
-              <button
-                key={workspace}
-                type="button"
-                className={active ? "ws-tab is-active" : "ws-tab"}
-                data-ws={workspace}
-                aria-current={active ? "page" : undefined}
-              >
-                <span className="spec-label" lang="en">
-                  {active ? <><span className="brk">[</span>{workspaceLabel(workspace)}<span className="brk">]</span></> : workspaceLabel(workspace)}
-                </span>
-              </button>
-            );
-          })}
+          {WORKSPACES.map((workspace) => (
+            <button key={workspace} type="button" className="ws-tab" data-ws={workspace}>
+              <span className="spec-label" lang="en">{workspaceLabel(workspace)}</span>
+            </button>
+          ))}
         </nav>
 
         {/* HUD Telemetry & Controls */}

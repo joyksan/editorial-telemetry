@@ -1,0 +1,85 @@
+import { useState } from "react";
+import { useTelemetryStore } from "../../../stores/useTelemetryStore";
+import { ViewfinderStage } from "../../signal/components/ViewfinderStage";
+import { SIGNAL_I18N, type SceneMode } from "../../signal/signalData";
+import { translateSys05 } from "../sys05Copy";
+import { useLabSignal } from "../sys05LabSignal";
+import { hashForWorkspace, workspaceLabel } from "../sys05Navigation";
+
+const SCENES = ["paper", "dusk", "lunar"] as const;
+
+const INTRO = {
+  ko: {
+    title: "여백 위의\n정밀한 신호",
+    description: "1px 스위스 그리드에 계측값, 지도, 악보를 배치합니다. 색은 활성 신호와 조작 상태를 표시합니다.",
+    lineage: "디자인 계보",
+  },
+  ja: {
+    title: "余白に\n精密な信号を",
+    description: "1pxのスイスグリッドに計測値、地図、楽譜を配置。色で稼働中の信号と操作状態を示します。",
+    lineage: "デザインの系譜",
+  },
+  en: {
+    title: "Precision\nin open space",
+    description: "Telemetry, maps, and scores on a 1px Swiss grid. Color marks live signals and interaction states.",
+    lineage: "Design lineage",
+  },
+} as const;
+
+export function LandingWorkspace() {
+  const lang = useTelemetryStore((state) => state.lang);
+  const readout = useLabSignal();
+  const [scene, setScene] = useState<SceneMode>("paper");
+  const text = INTRO[lang];
+
+  return (
+    <section id="ws-home" className="swiss-grid workspace-view landing-workspace is-active" aria-labelledby="landingTitle">
+      <div className="grid-cell span-12">
+        <ViewfinderStage
+          scene={scene}
+          lang={lang}
+          {...readout}
+          sceneSelector={
+            <div className="landing-scenes telemetry" role="group" aria-label={translateSys05(lang, "Viewfinder scene")} lang="en">
+              {SCENES.map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className="sys-btn"
+                  aria-pressed={mode === scene}
+                  onClick={() => setScene(mode)}
+                >
+                  {SIGNAL_I18N[lang].scenes[mode]}
+                </button>
+              ))}
+            </div>
+          }
+          heading={
+            <>
+              <span className="viewfinder__track telemetry-num" lang="en">EDITORIAL TECHNICAL MINIMALISM</span>
+              <h1 id="landingTitle">{text.title}</h1>
+              <p>{text.description}</p>
+              <a className="wire-btn landing-enter telemetry" href={hashForWorkspace("index")} lang="en">
+                {workspaceLabel("index")} <span aria-hidden="true">→</span>
+              </a>
+            </>
+          }
+        />
+      </div>
+      <div className="grid-cell span-12 landing-lineage">
+        <div className="landing-lineage__copy">
+          <h2 className="spec-label">{text.lineage}</h2>
+          <ul className="telemetry">
+            <li lang="en">Swiss Typography</li>
+            <li lang="en">tDR / Vectorheart</li>
+            <li lang="en">Ryoji Ikeda</li>
+            <li>Symmetori <span lang="ja">「50秒碧落飛行」</span></li>
+          </ul>
+        </div>
+        <a className="wire-btn telemetry" href={hashForWorkspace("research")} lang="en">
+          {workspaceLabel("research")} <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+  );
+}

@@ -3,6 +3,7 @@ import { translateSys05 } from "./sys05Copy.ts";
 
 export const WORKSPACES = ["index", "geomap", "transit", "matrix", "labsig", "timeline", "typespec", "research", "uikit"] as const;
 export type Sys05Workspace = typeof WORKSPACES[number];
+export type Sys05View = "home" | Sys05Workspace;
 
 const WORKSPACE_NAMES: Record<Sys05Workspace, string> = {
   index: "INDEX",
@@ -35,11 +36,12 @@ export function workspaceLabel(workspace: Sys05Workspace, locale: LangCode = "en
   return `${workspaceNumber(workspace)} ${translateSys05(locale, WORKSPACE_NAMES[workspace])}`;
 }
 
-export function hashForWorkspace(workspace: Sys05Workspace) {
-  return `#/sys05/${workspace}`;
+export function hashForWorkspace(workspace: Sys05View) {
+  return workspace === "home" ? "#/sys05" : `#/sys05/${workspace}`;
 }
 
-export function workspaceFromHash(hash: string): Sys05Workspace {
+export function workspaceFromHash(hash: string): Sys05View {
+  if (!hash || hash === hashForWorkspace("home")) return "home";
   if (Object.hasOwn(ARCHIVE_ROUTES, hash)) return ARCHIVE_ROUTES[hash];
   return WORKSPACES.find((workspace) => hash === hashForWorkspace(workspace)) ?? "index";
 }

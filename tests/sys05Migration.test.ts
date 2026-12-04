@@ -15,8 +15,8 @@ test("SYS.05 keeps TRANSIT third and redirects old Archive addresses", () => {
     const hash = hashForWorkspace(workspace);
     assert.equal(workspaceFromHash(hash), workspace);
   }
-  assert.equal(workspaceFromHash(""), "index");
-  assert.equal(workspaceFromHash("#/sys05"), "index");
+  assert.equal(workspaceFromHash(""), "home");
+  assert.equal(workspaceFromHash(hashForWorkspace("home")), "home");
   assert.equal(workspaceFromHash("#/index"), "index");
   assert.equal(workspaceFromHash("#/spec"), "research");
   assert.equal(workspaceFromHash("#/signal"), "labsig");

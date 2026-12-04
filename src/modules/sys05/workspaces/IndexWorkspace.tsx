@@ -2,7 +2,7 @@ import { WorkspaceTitle } from "./WorkspaceTitle";
 
 export function IndexWorkspace() {
   return (
-    <section id="ws-index" className="swiss-grid workspace-view is-active" data-copy-attrs="" aria-label="Editorial Overview and Project Index">
+    <section id="ws-index" className="swiss-grid workspace-view" data-copy-attrs="" aria-label="Editorial Overview and Project Index">
       <WorkspaceTitle id="idxScoreLabel">[ 01 / 162 BPM MIDI SIGNAL SCORE ]</WorkspaceTitle>
       {/* Left 8 Cols: Interactive MIDI Score + Waveform + Lyrical Title */}
       <section className="grid-cell span-8 p-5 sm:p-7 flex flex-col justify-between gap-6">

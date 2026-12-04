@@ -5,6 +5,7 @@ import { startSys05 } from "./sys05Runtime";
 import { GeoMapWorkspace } from "./workspaces/GeoMapWorkspace";
 import { IndexWorkspace } from "./workspaces/IndexWorkspace";
 import { LabSigWorkspace } from "./workspaces/LabSigWorkspace";
+import { LandingWorkspace } from "./workspaces/LandingWorkspace";
 import { MatrixWorkspace } from "./workspaces/MatrixWorkspace";
 import { ResearchWorkspace } from "./workspaces/ResearchWorkspace";
 import { TimelineWorkspace } from "./workspaces/TimelineWorkspace";
@@ -39,6 +40,7 @@ export default function Sys05() {
       <AppFrame className="page-frame">
         <Sys05Header />
         <main>
+          <LandingWorkspace />
           <IndexWorkspace />
           <GeoMapWorkspace />
           <TransitWorkspace active={transitActive} />
