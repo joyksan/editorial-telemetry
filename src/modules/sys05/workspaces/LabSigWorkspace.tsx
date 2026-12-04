@@ -1,10 +1,13 @@
+import { LabViewfinder } from "./LabViewfinder";
+import { workspaceNumber } from "../sys05Navigation";
+
 export function LabSigWorkspace() {
   return (
     <section id="ws-labsig" className="swiss-grid workspace-view" aria-label="Audio Synth Lab and Direct Comms">
       <section className="grid-cell span-12 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-faint)] pb-3">
           <div>
-            <span className="spec-label" id="labsigHeading">[ 04 / 16×6 WEBAUDIO SYNTH SEQUENCER ]</span>
+            <span className="spec-label" id="labsigHeading">[ {workspaceNumber("labsig")} / 16×6 WEBAUDIO SYNTH SEQUENCER ]</span>
             <div className="text-[12px] text-[var(--ink-secondary)] mt-0.5">Zero-sample Web Audio API synthesizer with LPF, feedback delay, and real-time 1px analyser.</div>
           </div>
           <div className="flex flex-wrap items-center gap-2 telemetry text-[10.5px]">
@@ -69,6 +72,7 @@ export function LabSigWorkspace() {
           </div>
         </div>
       </section>
+      <LabViewfinder />
     </section>
   );
 }

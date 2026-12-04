@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hashForModule, moduleFromHash, moduleShortcut } from "../src/moduleNavigation.ts";
 
-test("the four separate screens have shareable hash routes", () => {
+test("the Archive route parser recognizes the four original module hashes", () => {
   for (const module of ["spec", "signal", "transit", "index"] as const) {
     assert.equal(moduleFromHash(hashForModule(module)), module);
   }

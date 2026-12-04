@@ -2,9 +2,11 @@
 html:has(.sys05-surface) {
   font-size: 14px;
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body:has(.sys05-surface) {
+  margin: 0;
   overflow-x: clip;
 }
 
@@ -330,12 +332,36 @@ body:has(.sys05-surface) {
 
   .workspace-nav {
     display: flex;
+    min-width: 0;
     align-items: center;
     gap: 2px;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .workspace-nav::-webkit-scrollbar { display: none; }
+
+  .lab-viewfinder-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--line-hairline);
+    font-size: 11px;
+  }
+
+  .lab-viewfinder .viewfinder { height: auto; }
+  .lab-viewfinder .viewfinder__heading { font-family: var(--font-sans); }
+  .lab-viewfinder .viewfinder__figure { animation: sys05-staggerReveal 240ms var(--ease-precision) both; }
+  .lab-viewfinder .telemetry-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .lab-viewfinder .viewfinder[data-scene="paper"] {
+    --vf-rule: var(--map-contour);
+    --vf-secondary: var(--ink-secondary);
+    --vf-field: var(--bg-canvas);
+    --vf-plane: var(--bg-surface);
+  }
 
   .ws-tab {
     background: transparent;
@@ -506,7 +532,7 @@ body:has(.sys05-surface) {
   .cable-pulse { stroke-dasharray: 6 12; animation: sys05-cableFlow 2.2s linear infinite; }
   .radar-sweep { transform-origin: 0px 0px; animation: sys05-radarSpin 7s linear infinite; }
 
-  /* 04 LAB_SIG: 16x6 Synth Sequencer Grid */
+  /* 05 LAB_SIG: 16x6 Synth Sequencer Grid */
   .seq-grid {
     display: grid;
     grid-template-columns: 58px repeat(16, minmax(0, 1fr));
@@ -533,12 +559,12 @@ body:has(.sys05-surface) {
   .seq-cell.is-on i { background: var(--ink-primary); }
   .seq-cell.is-on.is-ph i { background: var(--signal-accent); }
 
-  /* 06 TYPE_SPEC Baseline Guide */
+  /* 07 TYPE_SPEC Baseline Guide */
   .baseline-bg {
     background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, var(--line-faint) 23px, var(--line-faint) 24px);
   }
 
-  /* 07 RESEARCH Isolated Comparison Sandbox */
+  /* 08 RESEARCH Isolated Comparison Sandbox */
   .conv-ui-demo * { border-radius: 10px !important; }
   .conv-ui-demo .conv-card {
     background: #FFFFFF;
@@ -559,7 +585,7 @@ body:has(.sys05-surface) {
   }
   .conv-ui-demo .conv-btn:hover { transform: scale(1.06); }
 
-  /* 08 UI_KIT Primitives */
+  /* 09 UI_KIT Primitives */
   .split-container { display: flex; border: 1px solid var(--line-hairline); min-height: 148px; background: var(--bg-canvas); user-select: none; }
   .split-handle {
     width: 9px;
@@ -596,6 +622,8 @@ body:has(.sys05-surface) {
     .span-9, .span-8, .span-7, .span-6, .span-5, .span-4, .span-3 { grid-column: 1 / -1; }
   }
   @media (max-width: 860px) {
+    .telemetry-bar { flex-wrap: wrap; padding-block: 6px; }
+    .workspace-nav { order: 1; flex-basis: 100%; }
     .works-grid-cols { grid-template-columns: 64px minmax(140px, 2fr) 104px 68px 88px; }
     .col-stack, .hide-md { display: none; }
     .geo-frame { min-height: 380px; height: 46vh; }

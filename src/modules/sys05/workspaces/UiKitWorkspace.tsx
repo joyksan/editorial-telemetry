@@ -1,8 +1,10 @@
+import { workspaceNumber } from "../sys05Navigation";
+
 export function UiKitWorkspace() {
   return (
     <section id="ws-uikit" className="swiss-grid workspace-view" aria-label="UI/UX Component Library and Motion Lab">
       <div className="grid-cell span-12 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="spec-label" id="uikitHeading">[ 08 / PRECISION UI_KIT &amp; KINETIC MOTION LAB ]</span>
+        <span className="spec-label" id="uikitHeading">[ {workspaceNumber("uikit")} / PRECISION UI_KIT &amp; KINETIC MOTION LAB ]</span>
         <span className="telemetry text-[10px] text-[var(--ink-muted)]">0PX RADIUS // 1PX HAIRLINE // INTERACTIVE SPECIMENS</span>
       </div>
 

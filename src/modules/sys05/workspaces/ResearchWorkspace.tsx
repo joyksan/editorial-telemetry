@@ -1,9 +1,11 @@
+import { workspaceNumber } from "../sys05Navigation";
+
 export function ResearchWorkspace() {
   return (
     <section id="ws-research" className="swiss-grid workspace-view" aria-label="Deep Research Archive">
       <div className="grid-cell span-12 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="spec-label" id="resHeading">[ 07 / DEEP RESEARCH ARCHIVE ]</span>
+          <span className="spec-label" id="resHeading">[ {workspaceNumber("research")} / DEEP RESEARCH ARCHIVE ]</span>
           <span className="telemetry text-[10px] text-[var(--ink-muted)]">JP WEB · SWISS GRID · ETM</span>
         </div>
         <div className="flex flex-wrap items-center gap-1" id="resSubTabBar">

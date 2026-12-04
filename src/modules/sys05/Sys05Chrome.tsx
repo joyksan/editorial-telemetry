@@ -1,10 +1,11 @@
+import { WORKSPACES, workspaceLabel } from "./sys05Navigation";
+
 export function Sys05Header() {
   return (
     <div className="chrome-sticky">
       <header className="telemetry-bar" role="banner">
         {/* Brand & Live Phase */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <a className="sys-btn telemetry text-[10px]" href="#/spec">ARCHIVE.SYS ↗</a>
           <span className="signal-dot signal-pulse" aria-hidden="true"></span>
           <button type="button" id="brandHomeBtn" className="sys-btn telemetry text-[11.5px] font-medium tracking-[0.05em] text-[var(--ink-primary)] p-0 hover:bg-transparent">
             BMUKNA // SYS.05
@@ -12,16 +13,23 @@ export function Sys05Header() {
           <span className="hide-md telemetry text-[10px] text-[var(--ink-muted)]" id="phaseIndicator">PHASE 01</span>
         </div>
 
-        {/* 8 Workspace Tabs (Keys 1-8) */}
         <nav className="workspace-nav" aria-label="Workspaces" id="workspaceNav">
-          <button type="button" className="ws-tab is-active" data-ws="index"><span className="spec-label"><span className="brk">[</span>01 INDEX<span className="brk">]</span></span></button>
-          <button type="button" className="ws-tab" data-ws="geomap"><span className="spec-label">02 GEO_MAP</span></button>
-          <button type="button" className="ws-tab" data-ws="matrix"><span className="spec-label">03 MATRIX</span></button>
-          <button type="button" className="ws-tab" data-ws="labsig"><span className="spec-label">04 LAB_SIG</span></button>
-          <button type="button" className="ws-tab" data-ws="timeline"><span className="spec-label">05 TIMELINE</span></button>
-          <button type="button" className="ws-tab" data-ws="typespec"><span className="spec-label">06 TYPE_SPEC</span></button>
-          <button type="button" className="ws-tab" data-ws="research"><span className="spec-label">07 RESEARCH</span></button>
-          <button type="button" className="ws-tab" data-ws="uikit"><span className="spec-label">08 UI_KIT</span></button>
+          {WORKSPACES.map((workspace) => {
+            const active = workspace === "index";
+            return (
+              <button
+                key={workspace}
+                type="button"
+                className={active ? "ws-tab is-active" : "ws-tab"}
+                data-ws={workspace}
+                aria-current={active ? "page" : undefined}
+              >
+                <span className="spec-label">
+                  {active ? <><span className="brk">[</span>{workspaceLabel(workspace)}<span className="brk">]</span></> : workspaceLabel(workspace)}
+                </span>
+              </button>
+            );
+          })}
         </nav>
 
         {/* HUD Telemetry & Controls */}

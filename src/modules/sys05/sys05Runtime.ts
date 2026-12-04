@@ -1,10 +1,12 @@
 import { createInstrumentRuntime } from "../../engines/prototypeRuntime";
+import { useTelemetryStore } from "../../stores/useTelemetryStore";
 import {
   ARCH_NODES, GEO_BOUNDS, GEO_CABLES, GEO_COASTS, GEO_CONTOURS, GEO_H, GEO_W,
   GEO_WAYPOINTS, I18N, OWNER, PROJECTS, RESEARCH_REFS, SVG_NS, SYNTH_PITCHES,
-  SYNTH_PRESETS, THEMES, TIMELINE_ITEMS, WS_LABELS,
+  SYNTH_PRESETS, THEMES, TIMELINE_ITEMS,
 } from "./sys05Data";
-import { hashForWorkspace, isSys05Hash, WORKSPACES, workspaceFromHash, type Sys05Workspace } from "./sys05Navigation";
+import { useLabSignal } from "./sys05LabSignal";
+import { hashForWorkspace, WORKSPACES, workspaceFromHash, workspaceLabel, workspaceNumber, type Sys05Workspace } from "./sys05Navigation";
 
 interface Sys05Elements {
   archBusSvg: SVGSVGElement;
@@ -48,7 +50,7 @@ type InstrumentElement<Id extends string> = Id extends keyof Sys05Elements ? Sys
 type Language = keyof typeof I18N;
 type GeoSample = { lat: number; lon: number; alt: number; km: number };
 
-export function startSys05(root: HTMLDivElement) {
+export function startSys05(root: HTMLDivElement, setTransitActive: (active: boolean) => void) {
   const runtime = createInstrumentRuntime(root);
   const { animate, later, listenWindow } = runtime;
   const events = new AbortController();
@@ -101,11 +103,11 @@ export function startSys05(root: HTMLDivElement) {
     geoProfileSamples: [] as GeoSample[],
     geoLayers: { contours: true, graticule: true, cables: true, radar: true, labels: true },
 
-    // 03 MATRIX
+    // 04 MATRIX
     archNodeId: 'CLIENT_UI',
     simWidth: 1440,
 
-    // 04 LAB_SIG
+    // 05 LAB_SIG
     audioPlaying: false,
     audioStep: 0,
     audioBpm: 162,
@@ -116,18 +118,18 @@ export function startSys05(root: HTMLDivElement) {
     audioPattern: SYNTH_PRESETS.flight.map(function (r) { return r.slice(); }),
     commsTopic: 'PROJECT',
 
-    // 05 TIMELINE
+    // 06 TIMELINE
     tlCat: 'ALL',
     tlScrubQ: 14,
 
-    // 06 TYPE_SPEC
+    // 07 TYPE_SPEC
     tsPalt: true,
     tsTnum: true,
     tsZero: true,
     tsGrid: true,
     covAccent: true,
 
-    // 07 RESEARCH
+    // 08 RESEARCH
     resTab: 'jp',
     resNodeId: 'tha',
     swissCols: 12,
@@ -136,7 +138,7 @@ export function startSys05(root: HTMLDivElement) {
     swissRatio: 1.25,
     etmMode: 'etm',
 
-    // 08 UI_KIT
+    // 09 UI_KIT
     knobVal: 64,
     faderVal: 72,
     tog2: true,
@@ -373,6 +375,7 @@ export function startSys05(root: HTMLDivElement) {
   function setLanguage(code: string | null, silent = false) {
     state.lang = code && Object.hasOwn(I18N, code) ? code as Language : 'ko';
     root.lang = state.lang;
+    useTelemetryStore.getState().setLang(state.lang);
     const dict = I18N[state.lang];
     root.querySelectorAll('#langSwitcher [data-lang]').forEach(function (btn) {
       const c = btn.getAttribute('data-lang') ?? '';
@@ -391,41 +394,57 @@ export function startSys05(root: HTMLDivElement) {
     if (!silent) { playFoley('switch'); pushToast('LOCALE -> ' + state.lang.toUpperCase(), 'INFO'); }
   }
 
-  function setWorkspace(request: string | null, silent = false) {
+  function setWorkspace(request: string | null, silent = false, fromLocation = false) {
     const ws = WORKSPACES.find((workspace) => workspace === request) ?? 'index';
     state.ws = ws;
     const hash = hashForWorkspace(ws);
-    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    if (!fromLocation && window.location.hash !== hash) window.history.pushState(null, '', hash);
     if (!silent) { playFoley('switch'); triggerScanWipe(); }
     root.querySelectorAll('.workspace-view').forEach(function (el) {
       el.classList.toggle('is-active', el.id === 'ws-' + ws);
     });
-    root.querySelectorAll('#workspaceNav [data-ws]').forEach(function (btn) {
+    setTransitActive(ws === 'transit');
+    const workspaceNav = $('workspaceNav');
+    workspaceNav?.querySelectorAll<HTMLElement>('[data-ws]').forEach(function (btn) {
       const id = btn.getAttribute('data-ws') as Sys05Workspace;
       const act = id === ws;
       btn.classList.toggle('is-active', act);
       if (act) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
       const lbl = btn.querySelector('.spec-label');
-      if (lbl) lbl.innerHTML = act ? '<span class="brk">[</span>' + WS_LABELS[id] + '<span class="brk">]</span>' : WS_LABELS[id];
+      if (lbl) lbl.innerHTML = act ? '<span class="brk">[</span>' + workspaceLabel(id) + '<span class="brk">]</span>' : workspaceLabel(id);
+      if (act) {
+        const tab = btn.getBoundingClientRect(), nav = workspaceNav.getBoundingClientRect();
+        if (tab.left < nav.left) workspaceNav.scrollBy({ left: tab.left - nav.left, behavior: 'instant' });
+        else if (tab.right > nav.right) workspaceNav.scrollBy({ left: tab.right - nav.right, behavior: 'instant' });
+      }
     });
     const phaseEl = $('phaseIndicator');
-    if (phaseEl) phaseEl.textContent = 'PHASE 0' + (WORKSPACES.indexOf(ws) + 1);
+    if (phaseEl) phaseEl.textContent = 'PHASE ' + workspaceNumber(ws);
 
     // Defer canvas/layout re-measurement by one frame after display:grid becomes visible
     animate(function () {
       if (ws === 'index') { resizeHeroWave(); renderHeroMidiSvg(); renderIndexArchive(); }
-      else if (ws === 'geomap') { renderGeoMap(); scrambleText($('geoHeading'), '[ 02 / GEO_MAP ]'); }
-      else if (ws === 'matrix') { renderMatrix(); scrambleText($('matrixHeading'), '[ 03 / ARCHITECTURE MATRIX & LIVE TOKEN STUDIO ]'); }
-      else if (ws === 'labsig') { renderLabSeq(); resizeLabScope(); syncCommsMailto(); scrambleText($('labsigHeading'), '[ 04 / 16×6 WEBAUDIO SYNTH SEQUENCER ]'); }
-      else if (ws === 'timeline') { renderTimeline(); scrambleText($('timelineHeading'), '[ 05 / 2023–2026 GANTT & PHASE RELEASE LEDGER ]'); }
-      else if (ws === 'typespec') { renderCoverPreview(); scrambleText($('typespecHeading'), '[ 06 / KO · JA · EN TYPOGRAPHY WORKBENCH & COVER COMPOSER ]'); }
-      else if (ws === 'research') { renderResearch(); scrambleText($('resHeading'), '[ 07 / DEEP RESEARCH ARCHIVE ]'); }
-      else if (ws === 'uikit') { renderUIKit(); scrambleText($('uikitHeading'), '[ 08 / PRECISION UI_KIT & KINETIC MOTION LAB ]'); }
+      else if (ws === 'geomap') { renderGeoMap(); scrambleText($('geoHeading'), `[ ${workspaceNumber(ws)} / GEO_MAP ]`); }
+      else if (ws === 'transit') scrambleText($('transitHeading'), `[ ${workspaceNumber(ws)} / TRANSIT ]`);
+      else if (ws === 'matrix') { renderMatrix(); scrambleText($('matrixHeading'), `[ ${workspaceNumber(ws)} / ARCHITECTURE MATRIX & LIVE TOKEN STUDIO ]`); }
+      else if (ws === 'labsig') { renderLabSeq(); resizeLabScope(); syncCommsMailto(); scrambleText($('labsigHeading'), `[ ${workspaceNumber(ws)} / 16×6 WEBAUDIO SYNTH SEQUENCER ]`); }
+      else if (ws === 'timeline') { renderTimeline(); scrambleText($('timelineHeading'), `[ ${workspaceNumber(ws)} / 2023–2026 GANTT & PHASE RELEASE LEDGER ]`); }
+      else if (ws === 'typespec') { renderCoverPreview(); scrambleText($('typespecHeading'), `[ ${workspaceNumber(ws)} / KO · JA · EN TYPOGRAPHY WORKBENCH & COVER COMPOSER ]`); }
+      else if (ws === 'research') { renderResearch(); scrambleText($('resHeading'), `[ ${workspaceNumber(ws)} / DEEP RESEARCH ARCHIVE ]`); }
+      else if (ws === 'uikit') { renderUIKit(); scrambleText($('uikitHeading'), `[ ${workspaceNumber(ws)} / PRECISION UI_KIT & KINETIC MOTION LAB ]`); }
     });
 
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    if (!silent) pushToast('WORKSPACE -> ' + WS_LABELS[ws], 'SYNC');
+    if (!silent) pushToast('WORKSPACE -> ' + workspaceLabel(ws), 'SYNC');
+  }
+
+  function syncWorkspaceFromLocation(silent = false) {
+    const current = window.location.hash;
+    const ws = workspaceFromHash(current);
+    const canonical = hashForWorkspace(ws);
+    if (current && current !== canonical) window.history.replaceState(null, '', canonical);
+    if (silent || ws !== state.ws) setWorkspace(ws, silent, true);
   }
 
   function toggleGridOverlay() {
@@ -824,7 +843,7 @@ export function startSys05(root: HTMLDivElement) {
   }
 
   /* =======================================================================
-     8. WORKSPACE 03: MATRIX (BUS DIAGRAM, GRID SIMULATOR & LIVE TOKENS)
+     8. WORKSPACE 04: MATRIX (BUS DIAGRAM, GRID SIMULATOR & LIVE TOKENS)
      ======================================================================= */
   function renderMatrix() {
     const svg = $('archBusSvg');
@@ -884,9 +903,19 @@ export function startSys05(root: HTMLDivElement) {
   }
 
   /* =======================================================================
-     9. WORKSPACE 04: LAB_SIG (16x6 SEQUENCER, DUAL CANVAS & DIRECT COMMS)
+     9. WORKSPACE 05: LAB_SIG (16x6 SEQUENCER, DUAL CANVAS & DIRECT COMMS)
      ======================================================================= */
+  function publishLabSignal() {
+    const notes = state.audioPattern.reduce((sum, lane) => sum + lane[state.audioStep], 0);
+    useLabSignal.setState({
+      activeStep: state.audioStep,
+      isPlaying: state.audioPlaying,
+      energy: state.audioPlaying ? notes / state.audioPattern.length : 0,
+    });
+  }
+
   function renderLabSeq() {
+    publishLabSignal();
     const mount = $('labSeqMount');
     if (!mount) return;
     let h = '<div class="seq-hdr telemetry">NOTE</div>';
@@ -939,7 +968,7 @@ export function startSys05(root: HTMLDivElement) {
   }
 
   /* =======================================================================
-     10. WORKSPACE 05: TIMELINE (GANTT, SCRUBBER & DENSITY HISTOGRAM)
+     10. WORKSPACE 06: TIMELINE (GANTT, SCRUBBER & DENSITY HISTOGRAM)
      ======================================================================= */
   function qLabel(qIdx: number) {
     return (2023 + Math.floor(qIdx / 4)) + ' Q' + ((qIdx % 4) + 1);
@@ -1001,7 +1030,7 @@ export function startSys05(root: HTMLDivElement) {
   }
 
   /* =======================================================================
-     11. WORKSPACE 06: TYPE_SPEC & 16:9 EDITORIAL SVG COVER COMPOSER
+     11. WORKSPACE 07: TYPE_SPEC & 16:9 EDITORIAL SVG COVER COMPOSER
      ======================================================================= */
   function buildCoverSVG(standalone: boolean) {
     const cs = getComputedStyle(root);
@@ -1038,7 +1067,7 @@ export function startSys05(root: HTMLDivElement) {
   }
 
   /* =======================================================================
-     12. WORKSPACE 07: RESEARCH (JP WEB ARCHIVE · SWISS · ETM MANIFESTO)
+     12. WORKSPACE 08: RESEARCH (JP WEB ARCHIVE · SWISS · ETM MANIFESTO)
      ======================================================================= */
   function renderResearch() {
     const mount = $('resContentMount');
@@ -1151,7 +1180,7 @@ export function startSys05(root: HTMLDivElement) {
   }
 
   /* =======================================================================
-     13. WORKSPACE 08: UI_KIT RENDERERS
+     13. WORKSPACE 09: UI_KIT RENDERERS
      ======================================================================= */
   function renderRotaryKnob() {
     const svg = $('uiRotarySvg');
@@ -1214,15 +1243,19 @@ export function startSys05(root: HTMLDivElement) {
      14. COMMAND PALETTE (⌘K)
      ======================================================================= */
   function getCmdItems() {
+    const descriptions: Record<Sys05Workspace, string> = {
+      index: '162 BPM Score & 8-Project Spec Sheet',
+      geomap: 'Korea–Japan Vector Cartography',
+      transit: 'Railway Simulation & Line Specifications',
+      matrix: 'Architecture Bus & Token Studio',
+      labsig: '16×6 WebAudio Synth, Optical Viewfinder & Comms',
+      timeline: '2023–2026 Gantt Release Ledger',
+      typespec: 'Multilingual Type & SVG Cover',
+      research: 'JP Web · Swiss Grid · ETM Manifesto',
+      uikit: 'Precision Controls & Kinetic Motion Lab',
+    };
     return [
-      { g: 'WS', l: '01 INDEX — 162 BPM Score & 8-Project Spec Sheet', fn: function () { setWorkspace('index'); } },
-      { g: 'WS', l: '02 GEO_MAP — Korea–Japan Vector Cartography', fn: function () { setWorkspace('geomap'); } },
-      { g: 'WS', l: '03 MATRIX — Architecture Bus & Token Studio', fn: function () { setWorkspace('matrix'); } },
-      { g: 'WS', l: '04 LAB_SIG — 16×6 WebAudio Synth & Comms', fn: function () { setWorkspace('labsig'); } },
-      { g: 'WS', l: '05 TIMELINE — 2023–2026 Gantt Release Ledger', fn: function () { setWorkspace('timeline'); } },
-      { g: 'WS', l: '06 TYPE_SPEC — Multilingual Type & SVG Cover', fn: function () { setWorkspace('typespec'); } },
-      { g: 'WS', l: '07 RESEARCH — JP Web · Swiss Grid · ETM Manifesto', fn: function () { setWorkspace('research'); } },
-      { g: 'WS', l: '08 UI_KIT — Precision Controls & Kinetic Motion Lab', fn: function () { setWorkspace('uikit'); } },
+      ...WORKSPACES.map((ws) => ({ g: 'WS', l: workspaceLabel(ws) + ' — ' + descriptions[ws], fn: () => setWorkspace(ws) })),
       { g: 'HUD', l: 'Toggle Mechanical Foley SFX (M)', fn: function () { const b = $('sfxToggleBtn'); if (b) b.click(); } },
       { g: 'HUD', l: 'Toggle 1px Cursor Crosshair (C)', fn: function () { const b = $('xhairToggleBtn'); if (b) b.click(); } },
       { g: 'HUD', l: 'Toggle 12-Col Swiss Grid Overlay (G)', fn: toggleGridOverlay },
@@ -1304,7 +1337,7 @@ export function startSys05(root: HTMLDivElement) {
       renderLevelMeters();
     }
 
-    // 3. 04 LAB_SIG 16x6 Sequencer
+    // 3. 05 LAB_SIG 16x6 Sequencer
     if (state.audioPlaying) {
       const labStepMs = (60 / Math.max(60, state.audioBpm) / 4) * 1000;
       labAcc += dt;
@@ -1345,7 +1378,7 @@ export function startSys05(root: HTMLDivElement) {
       }
     }
 
-    // 5. 04 LAB_SIG Dual 1px Canvas Scope / FFT
+    // 5. 05 LAB_SIG Dual 1px Canvas Scope / FFT
     if (state.ws === 'labsig') {
       if (scopeW <= 0 || scopeH <= 0) resizeLabScope();
       if (scopeCtx && scopeW > 0 && scopeH > 0) {
@@ -1442,6 +1475,7 @@ export function startSys05(root: HTMLDivElement) {
       if (closestTarget(e, '[data-copy-email]')) { playFoley('detent'); copyText(OWNER.email); }
       const jw = closestTarget(e, '[data-jump-ws]');
       if (jw) setWorkspace(jw.getAttribute('data-jump-ws'));
+      if (closestTarget(e, '#ws-transit [data-line], #ws-transit [data-route-spec]')) playFoley('detent');
     }, { signal: events.signal });
 
     // Pointer telemetry & crosshair
@@ -1658,7 +1692,7 @@ export function startSys05(root: HTMLDivElement) {
       clearNode($('gLayerScrubDot'));
     });
 
-    // 03 MATRIX
+    // 04 MATRIX
     on('archBusSvg', 'click', function (e) {
       const n = closestTarget(e, '[data-arch]');
       if (!n) return;
@@ -1700,9 +1734,10 @@ export function startSys05(root: HTMLDivElement) {
       renderGridSim();
     });
 
-    // 04 LAB_SIG
+    // 05 LAB_SIG
     on('labPlayBtn', 'click', function () {
       state.audioPlaying = !state.audioPlaying;
+      publishLabSignal();
       if (state.audioPlaying) ensureAudio();
       this.textContent = state.audioPlaying ? '[ ■ STOP ]' : '[ ▶ PLAY ]';
       this.classList.toggle('is-signal', !state.audioPlaying);
@@ -1784,7 +1819,7 @@ export function startSys05(root: HTMLDivElement) {
       copyText(brief, 'COMMS BRIEF COPIED');
     });
 
-    // 05 TIMELINE
+    // 06 TIMELINE
     on('tlCatBar', 'click', function (e) {
       const b = closestTarget(e, '[data-tlcat]'); if (!b) return;
       state.tlCat = b.getAttribute('data-tlcat') ?? state.tlCat;
@@ -1802,7 +1837,7 @@ export function startSys05(root: HTMLDivElement) {
       renderTimeline();
     });
 
-    // 06 TYPE_SPEC
+    // 07 TYPE_SPEC
     function applyTypeSpec() {
       const inp = $('tsSampleInput');
       const wrap = $('tsEditableWrap');
@@ -1874,7 +1909,7 @@ export function startSys05(root: HTMLDivElement) {
       }
     });
 
-    // 07 RESEARCH (Delegated for dynamically rendered sub-views)
+    // 08 RESEARCH (Delegated for dynamically rendered sub-views)
     on('resSubTabBar', 'click', function (e) {
       const b = closestTarget(e, '[data-rtab]'); if (!b) return;
       state.resTab = b.getAttribute('data-rtab') ?? state.resTab;
@@ -1930,7 +1965,7 @@ export function startSys05(root: HTMLDivElement) {
       }
     });
 
-    // 08 UI_KIT
+    // 09 UI_KIT
     let rDrag = false, rStartY = 0, rStartVal = 64;
     const rotSvg = $('uiRotarySvg');
     if (rotSvg) {
@@ -2133,8 +2168,9 @@ export function startSys05(root: HTMLDivElement) {
       if (target instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key >= '1' && e.key <= '8') {
-        setWorkspace(WORKSPACES[Number(e.key) - 1]);
+      const shortcut = WORKSPACES[Number(e.key) - 1];
+      if (e.key.length === 1 && shortcut) {
+        setWorkspace(shortcut);
         return;
       }
       const k = e.key.toLowerCase();
@@ -2191,20 +2227,17 @@ export function startSys05(root: HTMLDivElement) {
     bindEvents();
     setTheme('paper', true);
     setLanguage('ko', true);
-    setWorkspace(workspaceFromHash(window.location.hash), true);
+    syncWorkspaceFromLocation(true);
+    publishLabSignal();
     renderLevelMeters();
     renderHeroMidiSvg();
     renderIndexArchive();
-    logEvent('BMUKNA // SYS.05 BOOT COMPLETE — 08 WORKSPACES ONLINE');
+    logEvent('BMUKNA // SYS.05 BOOT COMPLETE — ' + String(WORKSPACES.length).padStart(2, '0') + ' WORKSPACES ONLINE');
     animate(masterLoop);
   }
 
   init();
-  listenWindow('hashchange', () => {
-    if (!isSys05Hash(window.location.hash)) return;
-    const ws = workspaceFromHash(window.location.hash);
-    if (state.ws !== ws) setWorkspace(ws);
-  });
+  listenWindow('hashchange', () => syncWorkspaceFromLocation());
   return () => {
     runtime.dispose();
     events.abort();

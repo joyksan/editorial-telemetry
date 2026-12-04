@@ -4,18 +4,23 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import {
-  hashForWorkspace, isSys05Hash, workspaceFromHash, WORKSPACES,
+  hashForWorkspace, workspaceFromHash, workspaceLabel, WORKSPACES,
 } from "../src/modules/sys05/sys05Navigation.ts";
 
-test("SYS.05 workspaces have shareable routes beside the editorial modules", () => {
+test("SYS.05 keeps TRANSIT third and redirects old Archive addresses", () => {
+  assert.deepEqual(WORKSPACES, ["index", "geomap", "transit", "matrix", "labsig", "timeline", "typespec", "research", "uikit"]);
+  assert.equal(workspaceLabel("transit"), "03 TRANSIT");
+  assert.equal(workspaceLabel("uikit"), "09 UI_KIT");
   for (const workspace of WORKSPACES) {
     const hash = hashForWorkspace(workspace);
-    assert.ok(isSys05Hash(hash));
     assert.equal(workspaceFromHash(hash), workspace);
   }
-  assert.ok(isSys05Hash("#/sys05"));
+  assert.equal(workspaceFromHash(""), "index");
   assert.equal(workspaceFromHash("#/sys05"), "index");
-  assert.equal(isSys05Hash("#/index"), false);
+  assert.equal(workspaceFromHash("#/index"), "index");
+  assert.equal(workspaceFromHash("#/spec"), "research");
+  assert.equal(workspaceFromHash("#/signal"), "labsig");
+  assert.equal(workspaceFromHash("#/transit"), "transit");
 });
 
 test("the shared frame renders all eight original instrument surfaces in React", async (context) => {
@@ -29,6 +34,10 @@ test("the shared frame renders all eight original instrument surfaces in React",
   const { default: Sys05 } = await vite.ssrLoadModule("/src/modules/sys05/Sys05.tsx");
   const markup = renderToStaticMarkup(createElement(Sys05));
   assert.doesNotMatch(markup, /<iframe\b|<script\b/i);
+  assert.doesNotMatch(markup, /ARCHIVE\.SYS/);
+  assert.match(markup, /data-ws="transit"[^>]*>.*?03 TRANSIT/);
+  assert.match(markup, /id="ws-transit"/);
+  assert.match(markup, /data-scene="paper"/);
   assert.equal(markup.match(/<main\b/g)?.length, 1);
   for (const [workspace, surface] of [
     ["index", "heroMidiSvg"],

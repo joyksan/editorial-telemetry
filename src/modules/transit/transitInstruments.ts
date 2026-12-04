@@ -70,24 +70,24 @@ export function startTransitInstruments(root: HTMLDivElement) {
     gGrid.textContent = "";
     for (let x = 80; x < 960; x += 80) {
       for (let y = 80; y < 540; y += 80) {
-        gGrid.appendChild(svgEl("line", { x1: x - 3.5, y1: y, x2: x + 3.5, y2: y, stroke: "#CECEC8", "stroke-width": "0.75" }));
-        gGrid.appendChild(svgEl("line", { x1: x, y1: y - 3.5, x2: x, y2: y + 3.5, stroke: "#CECEC8", "stroke-width": "0.75" }));
+        gGrid.appendChild(svgEl("line", { x1: x - 3.5, y1: y, x2: x + 3.5, y2: y, stroke: "var(--line-hairline)", "stroke-width": "0.75" }));
+        gGrid.appendChild(svgEl("line", { x1: x, y1: y - 3.5, x2: x, y2: y + 3.5, stroke: "var(--line-hairline)", "stroke-width": "0.75" }));
       }
     }
     const line = LINES[lineId];
     for (let i = 0; i < 4; i++) {
       const x = 140 + i * 210;
       const lon = line.lonBounds[0] + (x / 960) * (line.lonBounds[1] - line.lonBounds[0]);
-      gGrid.appendChild(svgEl("line", { x1: x, y1: 0, x2: x, y2: 7, stroke: "#9E9E9A", "stroke-width": "0.8" }));
-      const t = svgEl("text", { x: x + 4, y: 12, "font-family": "var(--font-mono)", "font-size": "8.2", fill: "#9E9E9A" });
+      gGrid.appendChild(svgEl("line", { x1: x, y1: 0, x2: x, y2: 7, stroke: "var(--ink-muted)", "stroke-width": "0.8" }));
+      const t = svgEl("text", { x: x + 4, y: 12, "font-family": "var(--font-mono)", "font-size": "8.2", fill: "var(--ink-muted)" });
       t.textContent = `E ${lon.toFixed(3)}°`;
       gGrid.appendChild(t);
     }
     for (let j = 0; j < 3; j++) {
       const y = 95 + j * 175;
       const lat = line.latBounds[0] - (y / 540) * (line.latBounds[0] - line.latBounds[1]);
-      gGrid.appendChild(svgEl("line", { x1: 0, y1: y, x2: 7, y2: y, stroke: "#9E9E9A", "stroke-width": "0.8" }));
-      const t = svgEl("text", { x: 10, y: y + 3, "font-family": "var(--font-mono)", "font-size": "8.2", fill: "#9E9E9A" });
+      gGrid.appendChild(svgEl("line", { x1: 0, y1: y, x2: 7, y2: y, stroke: "var(--ink-muted)", "stroke-width": "0.8" }));
+      const t = svgEl("text", { x: 10, y: y + 3, "font-family": "var(--font-mono)", "font-size": "8.2", fill: "var(--ink-muted)" });
       t.textContent = `N ${lat.toFixed(3)}°`;
       gGrid.appendChild(t);
     }
@@ -108,7 +108,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       lower.push(`${(sPts[i].x - nx * 6.5).toFixed(1)},${(sPts[i].y - ny * 6.5).toFixed(1)}`);
     }
 
-    const c = isActive ? "#1E88E5" : "#6E6E6B";
+    const c = isActive ? "var(--signal-accent)" : "var(--ink-secondary)";
     gZ.appendChild(svgEl("polygon", {
       points: [...upper, ...lower.slice().reverse()].join(" "),
       fill: isActive ? "url(#patStreetActive)" : "url(#patStreetIdle)"
@@ -119,15 +119,15 @@ export function startTransitInstruments(root: HTMLDivElement) {
     // Route 134 Coastal Highway
     gZ.appendChild(svgEl("path", {
       d: "M 344,314 L 438,334 L 498,340 L 556,332 L 656,315",
-      fill: "none", stroke: "#A8A8A2", "stroke-width": "0.85", "stroke-dasharray": "5 2.5"
+      fill: "none", stroke: "var(--transit-rule-strong)", "stroke-width": "0.85", "stroke-dasharray": "5 2.5"
     }));
 
     // Street-running engineering callout
     gZ.appendChild(svgEl("line", { x1: 284, y1: 269, x2: 300, y2: 228, stroke: c, "stroke-width": "0.8", "stroke-dasharray": "2 2" }));
-    gZ.appendChild(svgEl("rect", { x: 298, y: 202, width: 170, height: 24, fill: "#F4F4F2", stroke: isActive ? "#1E88E5" : "#D4D4D0", "stroke-width": "0.85" }));
-    const t1 = svgEl("text", { x: 304, y: 212.5, lang: "ja", "font-family": "var(--font-sans)", "font-size": "8.5", "font-weight": "500", fill: isActive ? "#1E88E5" : "#222222" });
+    gZ.appendChild(svgEl("rect", { x: 298, y: 202, width: 170, height: 24, fill: "var(--bg-canvas)", stroke: isActive ? "var(--signal-accent)" : "var(--line-hairline)", "stroke-width": "0.85" }));
+    const t1 = svgEl("text", { x: 304, y: 212.5, lang: "ja", "font-family": "var(--font-sans)", "font-size": "8.5", "font-weight": "500", fill: isActive ? "var(--signal-accent)" : "var(--ink-primary)" });
     t1.textContent = "併用軌道 // STREET-RUNNING";
-    const t2 = svgEl("text", { x: 304, y: 222, "font-family": "var(--font-mono)", "font-size": "7.5", fill: isActive ? "#1E88E5" : "#6E6E6B" });
+    const t2 = svgEl("text", { x: 304, y: 222, "font-family": "var(--font-mono)", "font-size": "7.5", fill: isActive ? "var(--signal-accent)" : "var(--ink-secondary)" });
     t2.textContent = "R467 · 450M · MIN RADIUS R=28M";
     gZ.appendChild(t1);
     gZ.appendChild(t2);
@@ -151,13 +151,13 @@ export function startTransitInstruments(root: HTMLDivElement) {
       contours.forEach((c) => {
         gTerrain.appendChild(svgEl("path", {
           d: c.d, fill: "none",
-          stroke: c.isIndex ? "#C0C0BA" : "#E0E0DC",
+          stroke: c.isIndex ? "var(--transit-rule-strong)" : "var(--line-faint)",
           "stroke-width": c.isIndex ? "1.0" : "0.65"
         }));
         c.labels.forEach((pt) => {
           const g = svgEl("g", { transform: `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})` });
-          g.appendChild(svgEl("rect", { x: -11, y: -5, width: 22, height: 10, fill: "#F4F4F2" }));
-          const t = svgEl("text", { x: 0, y: 2.8, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "#9E9E9A" });
+          g.appendChild(svgEl("rect", { x: -11, y: -5, width: 22, height: 10, fill: "var(--bg-canvas)" }));
+          const t = svgEl("text", { x: 0, y: 2.8, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "var(--ink-muted)" });
           t.textContent = String(c.lvl);
           g.appendChild(t);
           gTerrain.appendChild(g);
@@ -166,8 +166,8 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
       // Hayakawa River
       const riverD = "M 385,155 C 445,222 505,294 568,348 C 626,396 670,446 742,468 C 808,490 878,512 960,528";
-      gBase.appendChild(svgEl("path", { d: riverD, fill: "none", stroke: "#CECEC8", "stroke-width": "5", opacity: "0.45" }));
-      gBase.appendChild(svgEl("path", { d: riverD, fill: "none", stroke: "#AEAEA8", "stroke-width": "0.9", "stroke-dasharray": "6 3" }));
+      gBase.appendChild(svgEl("path", { d: riverD, fill: "none", stroke: "var(--line-hairline)", "stroke-width": "5", opacity: "0.45" }));
+      gBase.appendChild(svgEl("path", { d: riverD, fill: "none", stroke: "var(--transit-rule-strong)", "stroke-width": "0.9", "stroke-dasharray": "6 3" }));
 
       // 3 Z-Switchback overrun spurs
       const sts = LINES.hakone.stations;
@@ -176,9 +176,9 @@ export function startTransitInstruments(root: HTMLDivElement) {
         const dx = cur.x - prv.x, dy = cur.y - prv.y, l = Math.hypot(dx, dy) || 1;
         const ux = dx / l, uy = dy / l;
         const ex = cur.x + ux * 24, ey = cur.y + uy * 24;
-        gZones.appendChild(svgEl("line", { x1: cur.x, y1: cur.y, x2: ex, y2: ey, stroke: "#6E6E6B", "stroke-width": "1.1" }));
-        gZones.appendChild(svgEl("line", { x1: ex - uy * 4, y1: ey + ux * 4, x2: ex + uy * 4, y2: ey - ux * 4, stroke: "#222222", "stroke-width": "1.4" }));
-        const t = svgEl("text", { x: ex + ux * 11, y: ey + uy * 11 + 3, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.8", fill: "#6E6E6B" });
+        gZones.appendChild(svgEl("line", { x1: cur.x, y1: cur.y, x2: ex, y2: ey, stroke: "var(--ink-secondary)", "stroke-width": "1.1" }));
+        gZones.appendChild(svgEl("line", { x1: ex - uy * 4, y1: ey + ux * 4, x2: ex + uy * 4, y2: ey - ux * 4, stroke: "var(--ink-primary)", "stroke-width": "1.4" }));
+        const t = svgEl("text", { x: ex + ux * 11, y: ey + uy * 11 + 3, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.8", fill: "var(--ink-secondary)" });
         t.textContent = sb.tag;
         gZones.appendChild(t);
       });
@@ -186,7 +186,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       // Main Hakone Track
       gTrack.appendChild(svgEl("polyline", {
         points: sts.map((s) => `${s.x},${s.y}`).join(" "),
-        fill: "none", stroke: "#222222", "stroke-width": "1.55", "stroke-linejoin": "miter"
+        fill: "none", stroke: "var(--ink-primary)", "stroke-width": "1.55", "stroke-linejoin": "miter"
       }));
 
       // Hayakawa Bridge Truss (between OH52 & SIG1)
@@ -195,9 +195,9 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const bx2 = s1.x + (s2.x - s1.x) * 0.56, by2 = s1.y + (s2.y - s1.y) * 0.56;
       const bdx = bx2 - bx1, bdy = by2 - by1, bl = Math.hypot(bdx, bdy) || 1;
       const bnx = -bdy / bl, bny = bdx / bl;
-      gZones.appendChild(svgEl("line", { x1: bx1 + bnx * 4, y1: by1 + bny * 4, x2: bx2 + bnx * 4, y2: by2 + bny * 4, stroke: "#222222", "stroke-width": "0.9" }));
-      gZones.appendChild(svgEl("line", { x1: bx1 - bnx * 4, y1: by1 - bny * 4, x2: bx2 - bnx * 4, y2: by2 - bny * 4, stroke: "#222222", "stroke-width": "0.9" }));
-      const bLbl = svgEl("text", { x: (bx1 + bx2) / 2, y: (by1 + by2) / 2 - 10, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.8", fill: "#6E6E6B" });
+      gZones.appendChild(svgEl("line", { x1: bx1 + bnx * 4, y1: by1 + bny * 4, x2: bx2 + bnx * 4, y2: by2 + bny * 4, stroke: "var(--ink-primary)", "stroke-width": "0.9" }));
+      gZones.appendChild(svgEl("line", { x1: bx1 - bnx * 4, y1: by1 - bny * 4, x2: bx2 - bnx * 4, y2: by2 - bny * 4, stroke: "var(--ink-primary)", "stroke-width": "0.9" }));
+      const bLbl = svgEl("text", { x: (bx1 + bx2) / 2, y: (by1 + by2) / 2 - 10, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.8", fill: "var(--ink-secondary)" });
       bLbl.textContent = "早川橋梁 TRUSS";
       gZones.appendChild(bLbl);
 
@@ -206,7 +206,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
         const pA = sts[tun.a], pB = sts[tun.b];
         const x1 = pA.x + (pB.x - pA.x) * tun.t0, y1 = pA.y + (pB.y - pA.y) * tun.t0;
         const x2 = pA.x + (pB.x - pA.x) * tun.t1, y2 = pA.y + (pB.y - pA.y) * tun.t1;
-        gZones.appendChild(svgEl("line", { x1, y1, x2, y2, stroke: "#F4F4F2", "stroke-width": "2.4", "stroke-dasharray": "4 3" }));
+        gZones.appendChild(svgEl("line", { x1, y1, x2, y2, stroke: "var(--bg-canvas)", "stroke-width": "2.4", "stroke-dasharray": "4 3" }));
       });
     }
 
@@ -224,14 +224,14 @@ export function startTransitInstruments(root: HTMLDivElement) {
         if (!b.d) return;
         gTerrain.appendChild(svgEl("path", {
           d: b.d, fill: "none",
-          stroke: b.isMaj ? "#BDBDB6" : "#CFCFC9",
+          stroke: b.isMaj ? "var(--transit-rule-strong)" : "var(--line-hairline)",
           "stroke-width": b.isMaj ? "0.8" : "0.6",
           "stroke-dasharray": b.isMaj ? "4 2.5" : "2 2.5"
         }));
         if (b.label) {
           const g = svgEl("g", { transform: `translate(${b.label.x.toFixed(1)},${b.label.y.toFixed(1)})` });
-          g.appendChild(svgEl("rect", { x: -15, y: -5, width: 30, height: 10, fill: "#F4F4F2" }));
-          const t = svgEl("text", { x: 0, y: 2.8, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "#9E9E9A" });
+          g.appendChild(svgEl("rect", { x: -15, y: -5, width: 30, height: 10, fill: "var(--bg-canvas)" }));
+          const t = svgEl("text", { x: 0, y: 2.8, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "var(--ink-muted)" });
           t.textContent = `${b.lvl}m`;
           g.appendChild(t);
           gTerrain.appendChild(g);
@@ -241,26 +241,26 @@ export function startTransitInstruments(root: HTMLDivElement) {
         if (!c.d) return;
         gTerrain.appendChild(svgEl("path", {
           d: c.d, fill: "none",
-          stroke: c.isMaj ? "#C6C6BF" : "#DCDCD6",
+          stroke: c.isMaj ? "var(--transit-rule-strong)" : "var(--line-hairline)",
           "stroke-width": c.isMaj ? "0.85" : "0.65"
         }));
       });
 
       // 0m Shoreline + Enoshima Island + Benten Bridge + Katase River
-      if (shore) gBase.appendChild(svgEl("path", { d: shore, fill: "none", stroke: "#484845", "stroke-width": "1.15" }));
-      gBase.appendChild(svgEl("path", { d: "M 204,0 C 208,95 212,175 216,248 C 219,288 221,316 225,335", fill: "none", stroke: "#A8A8A2", "stroke-width": "1", "stroke-dasharray": "5 2.5" }));
-      gBase.appendChild(svgEl("line", { x1: 234, y1: 334, x2: 243, y2: 400, stroke: "#6E6E6B", "stroke-width": "0.85" }));
-      gBase.appendChild(svgEl("line", { x1: 237, y1: 334, x2: 246, y2: 400, stroke: "#6E6E6B", "stroke-width": "0.85" }));
-      const enoLbl = svgEl("text", { x: 242, y: 478, "text-anchor": "middle", lang: "ja", "font-family": "var(--font-sans)", "font-size": "10", "font-weight": "500", fill: "#222222" });
+      if (shore) gBase.appendChild(svgEl("path", { d: shore, fill: "none", stroke: "var(--ink-secondary)", "stroke-width": "1.15" }));
+      gBase.appendChild(svgEl("path", { d: "M 204,0 C 208,95 212,175 216,248 C 219,288 221,316 225,335", fill: "none", stroke: "var(--transit-rule-strong)", "stroke-width": "1", "stroke-dasharray": "5 2.5" }));
+      gBase.appendChild(svgEl("line", { x1: 234, y1: 334, x2: 243, y2: 400, stroke: "var(--ink-secondary)", "stroke-width": "0.85" }));
+      gBase.appendChild(svgEl("line", { x1: 237, y1: 334, x2: 246, y2: 400, stroke: "var(--ink-secondary)", "stroke-width": "0.85" }));
+      const enoLbl = svgEl("text", { x: 242, y: 478, "text-anchor": "middle", lang: "ja", "font-family": "var(--font-sans)", "font-size": "10", "font-weight": "500", fill: "var(--ink-primary)" });
       enoLbl.textContent = "江の島 ENOSHIMA";
       gBase.appendChild(enoLbl);
 
       // Main Enoden Track + Gokurakuji Tunnel
       gTrack.appendChild(svgEl("polyline", {
         points: ENODEN_TRACK_PTS.map((p) => `${p.x},${p.y}`).join(" "),
-        fill: "none", stroke: "#222222", "stroke-width": "1.55"
+        fill: "none", stroke: "var(--ink-primary)", "stroke-width": "1.55"
       }));
-      gTrack.appendChild(svgEl("line", { x1: 672, y1: 286, x2: 694, y2: 256, stroke: "#F4F4F2", "stroke-width": "2.4", "stroke-dasharray": "3 3" }));
+      gTrack.appendChild(svgEl("line", { x1: 672, y1: 286, x2: 694, y2: 256, stroke: "var(--bg-canvas)", "stroke-width": "2.4", "stroke-dasharray": "3 3" }));
 
       state.enodenStreetActive = null;
       buildEnodenStreetZone(false);
@@ -269,7 +269,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
     if (lineId === "yurikamome") {
       // Tokyo Bay Water Hatch & Fairway
       gBase.appendChild(svgEl("rect", { x: 0, y: 0, width: 960, height: 540, fill: "url(#patWaterHatch)" }));
-      gBase.appendChild(svgEl("line", { x1: 315, y1: 0, x2: 372, y2: 540, stroke: "#BDBDB6", "stroke-width": "0.9", "stroke-dasharray": "6 4" }));
+      gBase.appendChild(svgEl("line", { x1: 315, y1: 0, x2: 372, y2: 540, stroke: "var(--transit-rule-strong)", "stroke-width": "0.9", "stroke-dasharray": "6 4" }));
 
       // Reclaimed Land Polygons & Straight Concrete Seawalls
       [
@@ -278,11 +278,11 @@ export function startTransitInstruments(root: HTMLDivElement) {
         "698,256 802,256 802,386 764,454 698,454 698,368",
         "736,192 818,108 928,108 928,214 840,242 736,242"
       ].forEach((pts) => {
-        gBase.appendChild(svgEl("polygon", { points: pts, fill: "#F4F4F2", stroke: "#9E9E9A", "stroke-width": "1.05" }));
+        gBase.appendChild(svgEl("polygon", { points: pts, fill: "var(--bg-canvas)", stroke: "var(--ink-muted)", "stroke-width": "1.05" }));
       });
 
       // Hexagonal Daiba Battery No. 6
-      gBase.appendChild(svgEl("polygon", { points: "448,284 466,284 475,296 466,308 448,308 439,296", fill: "#F4F4F2", stroke: "#6E6E6B", "stroke-width": "1" }));
+      gBase.appendChild(svgEl("polygon", { points: "448,284 466,284 475,296 466,308 448,308 439,296", fill: "var(--bg-canvas)", stroke: "var(--ink-secondary)", "stroke-width": "1" }));
 
       // Clipped Orthogonal Urban Grids ([URBAN] -> layerTerrain)
       ["yuriClipMain", "yuriClipOdaiba", "yuriClipAriake", "yuriClipToyosu"].forEach((clipId) => {
@@ -291,29 +291,29 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
       // Master Guideway Track with Overpass White Halo Crossing at (192, 320)
       for (let i = 0; i <= 4; i++) {
-        gTrack.appendChild(svgEl("path", { d: YURI_SEGMENTS[i].d, fill: "none", stroke: "#222222", "stroke-width": "1.55" }));
+        gTrack.appendChild(svgEl("path", { d: YURI_SEGMENTS[i].d, fill: "none", stroke: "var(--ink-primary)", "stroke-width": "1.55" }));
       }
-      gTrack.appendChild(svgEl("line", { x1: 184, y1: 319.8, x2: 202, y2: 320.9, stroke: "#F4F4F2", "stroke-width": "6" }));
+      gTrack.appendChild(svgEl("line", { x1: 184, y1: 319.8, x2: 202, y2: 320.9, stroke: "var(--bg-canvas)", "stroke-width": "6" }));
       for (let i = 5; i < YURI_SEGMENTS.length; i++) {
-        gTrack.appendChild(svgEl("path", { d: YURI_SEGMENTS[i].d, fill: "none", stroke: "#222222", "stroke-width": "1.55" }));
+        gTrack.appendChild(svgEl("path", { d: YURI_SEGMENTS[i].d, fill: "none", stroke: "var(--ink-primary)", "stroke-width": "1.55" }));
       }
 
       // Rainbow Bridge Truss & Twin Towers + Loop Spec Callouts ([ZONES])
       const bx1 = 252, by1 = 324, bx2 = 442, by2 = 346;
       const bdx = bx2 - bx1, bdy = by2 - by1, bl = Math.hypot(bdx, bdy);
       const bnx = -bdy / bl, bny = bdx / bl;
-      gZones.appendChild(svgEl("line", { x1: bx1 + bnx * 4.5, y1: by1 + bny * 4.5, x2: bx2 + bnx * 4.5, y2: by2 + bny * 4.5, stroke: "#6E6E6B", "stroke-width": "0.8" }));
-      gZones.appendChild(svgEl("line", { x1: bx1 - bnx * 4.5, y1: by1 - bny * 4.5, x2: bx2 - bnx * 4.5, y2: by2 - bny * 4.5, stroke: "#6E6E6B", "stroke-width": "0.8" }));
+      gZones.appendChild(svgEl("line", { x1: bx1 + bnx * 4.5, y1: by1 + bny * 4.5, x2: bx2 + bnx * 4.5, y2: by2 + bny * 4.5, stroke: "var(--ink-secondary)", "stroke-width": "0.8" }));
+      gZones.appendChild(svgEl("line", { x1: bx1 - bnx * 4.5, y1: by1 - bny * 4.5, x2: bx2 - bnx * 4.5, y2: by2 - bny * 4.5, stroke: "var(--ink-secondary)", "stroke-width": "0.8" }));
       [0.3, 0.7].forEach((f) => {
         const tx = bx1 + bdx * f, ty = by1 + bdy * f;
-        gZones.appendChild(svgEl("line", { x1: tx - bnx * 9, y1: ty - bny * 9, x2: tx + bnx * 9, y2: ty + bny * 9, stroke: "#222222", "stroke-width": "1.5" }));
+        gZones.appendChild(svgEl("line", { x1: tx - bnx * 9, y1: ty - bny * 9, x2: tx + bnx * 9, y2: ty + bny * 9, stroke: "var(--ink-primary)", "stroke-width": "1.5" }));
       });
-      gZones.appendChild(svgEl("circle", { cx: 154, cy: 356, r: 38, fill: "none", stroke: "#1E88E5", "stroke-width": "0.75", "stroke-dasharray": "2 2", opacity: "0.55" }));
-      gZones.appendChild(svgEl("line", { x1: 122, y1: 378, x2: 74, y2: 432, stroke: "#6E6E6B", "stroke-width": "0.8" }));
-      gZones.appendChild(svgEl("rect", { x: 24, y: 432, width: 156, height: 24, fill: "#F4F4F2", stroke: "#D4D4D0", "stroke-width": "0.85" }));
-      const c1 = svgEl("text", { x: 30, y: 443, "font-family": "var(--font-mono)", "font-size": "8", "font-weight": "500", fill: "#222222" });
+      gZones.appendChild(svgEl("circle", { cx: 154, cy: 356, r: 38, fill: "none", stroke: "var(--signal-accent)", "stroke-width": "0.75", "stroke-dasharray": "2 2", opacity: "0.55" }));
+      gZones.appendChild(svgEl("line", { x1: 122, y1: 378, x2: 74, y2: 432, stroke: "var(--ink-secondary)", "stroke-width": "0.8" }));
+      gZones.appendChild(svgEl("rect", { x: 24, y: 432, width: 156, height: 24, fill: "var(--bg-canvas)", stroke: "var(--line-hairline)", "stroke-width": "0.85" }));
+      const c1 = svgEl("text", { x: 30, y: 443, "font-family": "var(--font-mono)", "font-size": "8", "font-weight": "500", fill: "var(--ink-primary)" });
       c1.textContent = "270° SPIRAL LOOP // 芝浦";
-      const c2 = svgEl("text", { x: 30, y: 452.5, "font-family": "var(--font-mono)", "font-size": "7.2", fill: "#6E6E6B" });
+      const c2 = svgEl("text", { x: 30, y: 452.5, "font-family": "var(--font-mono)", "font-size": "7.2", fill: "var(--ink-secondary)" });
       c2.textContent = "R=100M · +52M RAINBOW BRIDGE";
       gZones.appendChild(c1);
       gZones.appendChild(c2);
@@ -344,12 +344,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
       stG.appendChild(svgEl("rect", {
         class: "st-node",
         x: -sz / 2, y: -sz / 2, width: sz, height: sz,
-        fill: isSel ? "#1E88E5" : (st.pass ? "#222222" : "#F4F4F2"),
-        stroke: isSel ? "#1E88E5" : "#222222",
+        fill: isSel ? "var(--signal-accent)" : (st.pass ? "var(--ink-primary)" : "var(--bg-canvas)"),
+        stroke: isSel ? "var(--signal-accent)" : "var(--ink-primary)",
         "stroke-width": isSel ? "1.5" : "1.15"
       }));
       if (st.pass && !isSel) {
-        stG.appendChild(svgEl("rect", { x: -1.5, y: -1.5, width: 3, height: 3, fill: "#F4F4F2" }));
+        stG.appendChild(svgEl("rect", { x: -1.5, y: -1.5, width: 3, height: 3, fill: "var(--bg-canvas)" }));
       }
       stG.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -367,7 +367,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
         "font-family": "var(--font-sans)",
         "font-size": st.signalOnly ? "8.8" : "10",
         "font-weight": isSel ? "600" : (st.signalOnly ? "400" : "500"),
-        fill: isSel ? "#1E88E5" : (st.signalOnly ? "#6E6E6B" : "#222222")
+        fill: isSel ? "var(--signal-accent)" : (st.signalOnly ? "var(--ink-secondary)" : "var(--ink-primary)")
       });
       if (state.lang === "ja") t.setAttribute("lang", "ja");
       t.textContent = stationName(st);
@@ -376,7 +376,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const sub = svgEl("text", {
         x: st.lx, y: st.ly + 9.2, "text-anchor": st.anchor,
         "font-family": "var(--font-mono)", "font-size": "7.6",
-        fill: isSel ? "#1E88E5" : "#9E9E9A"
+        fill: isSel ? "var(--signal-accent)" : "var(--ink-muted)"
       });
       sub.textContent = `${st.id} · ${st.alt}M`;
       lbG.appendChild(sub);
@@ -423,7 +423,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
         pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
       }
       gLocked.appendChild(svgEl("polyline", {
-        points: pts.join(" "), fill: "none", stroke: "#1E88E5", "stroke-width": "2.4"
+        points: pts.join(" "), fill: "none", stroke: "var(--signal-accent)", "stroke-width": "2.4"
       }));
     }
 
@@ -436,12 +436,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
       const rot = svgEl("g", { transform: `rotate(${tr.svgAngle.toFixed(1)})` });
       if (isLocked) {
-        rot.appendChild(svgEl("rect", { x: -8.5, y: -6, width: 17, height: 12, fill: "none", stroke: "#1E88E5", "stroke-width": "1" }));
+        rot.appendChild(svgEl("rect", { x: -8.5, y: -6, width: 17, height: 12, fill: "none", stroke: "var(--signal-accent)", "stroke-width": "1" }));
       }
       rot.appendChild(svgEl("rect", {
         x: -5.5, y: -3, width: 11, height: 6,
-        fill: isLocked ? "#1E88E5" : "#222222",
-        stroke: "#F4F4F2", "stroke-width": "0.85"
+        fill: isLocked ? "var(--signal-accent)" : "var(--ink-primary)",
+        stroke: "var(--bg-canvas)", "stroke-width": "0.85"
       }));
       g.appendChild(rot);
 
@@ -450,13 +450,13 @@ export function startTransitInstruments(root: HTMLDivElement) {
         const tagY = tr.dir === "FWD" ? -12 : 17;
         g.appendChild(svgEl("rect", {
           x: -18, y: tagY - 7.5, width: 36, height: 10,
-          fill: isLocked ? "#1E88E5" : "#F4F4F2",
-          stroke: isLocked ? "#1E88E5" : "#D4D4D0", "stroke-width": "0.75"
+          fill: isLocked ? "var(--signal-accent)" : "var(--bg-canvas)",
+          stroke: isLocked ? "var(--signal-accent)" : "var(--line-hairline)", "stroke-width": "0.75"
         }));
         const txt = svgEl("text", {
           x: 0, y: tagY, "text-anchor": "middle",
           "font-family": "var(--font-mono)", "font-size": "7.5",
-          fill: isLocked ? "#F4F4F2" : "#222222"
+          fill: isLocked ? "var(--bg-canvas)" : "var(--ink-primary)"
         });
         txt.textContent = tr.id;
         g.appendChild(txt);
@@ -502,10 +502,10 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const isZero = alt === 0;
       gGrid.appendChild(svgEl("line", {
         x1: EP_L, y1: y, x2: EP_W - EP_R, y2: y,
-        stroke: isZero ? "#6E6E6B" : "#E5E5E0", "stroke-width": isZero ? "0.95" : "0.75",
+        stroke: isZero ? "var(--ink-secondary)" : "var(--line-faint)", "stroke-width": isZero ? "0.95" : "0.75",
         "stroke-dasharray": isZero && lineId === "enoden" ? "4 2" : "none"
       }));
-      const t = svgEl("text", { x: EP_L - 6, y: y + 3, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": "8", fill: isZero ? "#222222" : "#9E9E9A" });
+      const t = svgEl("text", { x: EP_L - 6, y: y + 3, "text-anchor": "end", "font-family": "var(--font-mono)", "font-size": "8", fill: isZero ? "var(--ink-primary)" : "var(--ink-muted)" });
       t.textContent = isZero ? "0M" : `${alt > 0 ? "+" : ""}${alt}M`;
       gGrid.appendChild(t);
     });
@@ -515,20 +515,20 @@ export function startTransitInstruments(root: HTMLDivElement) {
     if (lineId === "enoden") {
       const xS1 = elevKmToX(3.42), xS2 = elevKmToX(3.92);
       gExt.appendChild(svgEl("rect", { x: xS1, y: EP_T, width: xS2 - xS1, height: yZero - EP_T, fill: "url(#patZoneDiag)", opacity: "0.45" }));
-      const t = svgEl("text", { x: (xS1 + xS2) / 2, y: EP_T + 10, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.5", fill: "#222222" });
+      const t = svgEl("text", { x: (xS1 + xS2) / 2, y: EP_T + 10, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.5", fill: "var(--ink-primary)" });
       t.textContent = "併用軌道";
       gExt.appendChild(t);
     } else if (lineId === "yurikamome") {
       const xW = elevKmToX(4.9), xE = elevKmToX(6.2);
       const xT1 = elevKmToX(5.22), xT2 = elevKmToX(5.88);
       const yDeck = elevAltToY(52), yTop = elevAltToY(64);
-      gExt.appendChild(svgEl("line", { x1: xT1, y1: yTop, x2: xT1, y2: yZero, stroke: "#9E9E9A", "stroke-width": "1.1" }));
-      gExt.appendChild(svgEl("line", { x1: xT2, y1: yTop, x2: xT2, y2: yZero, stroke: "#9E9E9A", "stroke-width": "1.1" }));
+      gExt.appendChild(svgEl("line", { x1: xT1, y1: yTop, x2: xT1, y2: yZero, stroke: "var(--ink-muted)", "stroke-width": "1.1" }));
+      gExt.appendChild(svgEl("line", { x1: xT2, y1: yTop, x2: xT2, y2: yZero, stroke: "var(--ink-muted)", "stroke-width": "1.1" }));
       gExt.appendChild(svgEl("path", {
         d: `M ${xW},${yDeck} Q ${(xW + xT1) / 2},${yDeck - 2} ${xT1},${yTop} Q ${(xT1 + xT2) / 2},${yDeck + 2} ${xT2},${yTop} Q ${(xT2 + xE) / 2},${yDeck - 2} ${xE},${yDeck}`,
-        fill: "none", stroke: "#BDBDB6", "stroke-width": "0.85"
+        fill: "none", stroke: "var(--transit-rule-strong)", "stroke-width": "0.85"
       }));
-      const t = svgEl("text", { x: (xT1 + xT2) / 2, y: yTop - 3, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.5", fill: "#6E6E6B" });
+      const t = svgEl("text", { x: (xT1 + xT2) / 2, y: yTop - 3, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.5", fill: "var(--ink-secondary)" });
       t.textContent = "RAINBOW BRIDGE (+52M)";
       gExt.appendChild(t);
     }
@@ -538,7 +538,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
     const pts = srcPts.map((p) => `${elevKmToX(p.km).toFixed(1)},${elevAltToY(p.alt).toFixed(1)}`);
     const areaD = `M ${elevKmToX(0).toFixed(1)},${yZero.toFixed(1)} L ${pts.join(" L ")} L ${elevKmToX(line.lengthKm).toFixed(1)},${yZero.toFixed(1)} Z`;
     gCurve.appendChild(svgEl("path", { d: areaD, fill: "url(#patElevHatch)" }));
-    gCurve.appendChild(svgEl("polyline", { points: pts.join(" "), fill: "none", stroke: "#222222", "stroke-width": "1.45" }));
+    gCurve.appendChild(svgEl("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--ink-primary)", "stroke-width": "1.45" }));
 
     // Station ticks
     line.stations.forEach((st, idx) => {
@@ -546,12 +546,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const isSel = state.selectedStationId === st.id;
       gSt.appendChild(svgEl("line", {
         x1: x, y1: y, x2: x, y2: EP_H - EP_B,
-        stroke: isSel ? "#1E88E5" : "#E0E0DC", "stroke-width": isSel ? "1.1" : "0.7",
+        stroke: isSel ? "var(--signal-accent)" : "var(--line-faint)", "stroke-width": isSel ? "1.1" : "0.7",
         "stroke-dasharray": st.sb ? "2 2" : "none"
       }));
       const dot = svgEl("rect", {
         x: x - 2.2, y: y - 2.2, width: 4.4, height: 4.4,
-        fill: isSel ? "#1E88E5" : "#F4F4F2", stroke: isSel ? "#1E88E5" : "#222222", "stroke-width": "0.9",
+        fill: isSel ? "var(--signal-accent)" : "var(--bg-canvas)", stroke: isSel ? "var(--signal-accent)" : "var(--ink-primary)", "stroke-width": "0.9",
         style: "cursor:pointer;"
       });
       dot.addEventListener("click", () => selectStation(state.selectedStationId === st.id ? null : st.id));
@@ -562,14 +562,14 @@ export function startTransitInstruments(root: HTMLDivElement) {
         const lbl = svgEl("text", {
           x, y: EP_H - EP_B + 12, "text-anchor": "middle",
           "font-family": "var(--font-mono)", "font-size": "7.6",
-          fill: isSel ? "#1E88E5" : "#6E6E6B", style: "cursor:pointer;"
+          fill: isSel ? "var(--signal-accent)" : "var(--ink-secondary)", style: "cursor:pointer;"
         });
         lbl.textContent = st.id;
         lbl.addEventListener("click", () => selectStation(state.selectedStationId === st.id ? null : st.id));
         gSt.appendChild(lbl);
       }
       if (st.sb) {
-        const rev = svgEl("text", { x, y: y - 7, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.2", fill: "#6E6E6B" });
+        const rev = svgEl("text", { x, y: y - 7, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.2", fill: "var(--ink-secondary)" });
         rev.textContent = st.sb;
         gSt.appendChild(rev);
       }
@@ -585,10 +585,10 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const x = elevKmToX(tr.km), y = elevAltToY(tr.alt);
       const isLocked = tr.id === state.lockedTrainId;
       if (isLocked) {
-        g.appendChild(svgEl("line", { x1: x, y1: y, x2: x, y2: yBase, stroke: "#1E88E5", "stroke-width": "1" }));
+        g.appendChild(svgEl("line", { x1: x, y1: y, x2: x, y2: yBase, stroke: "var(--signal-accent)", "stroke-width": "1" }));
         const tag = svgEl("text", {
           x: Math.min(EP_W - 55, Math.max(EP_L + 34, x)), y: Math.max(12, y - 7),
-          "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8.5", "font-weight": "500", fill: "#1E88E5"
+          "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8.5", "font-weight": "500", fill: "var(--signal-accent)"
         });
         tag.textContent = `${tr.id} +${tr.alt.toFixed(0)}M`;
         g.appendChild(tag);
@@ -596,7 +596,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const sq = svgEl("rect", {
         x: x - (isLocked ? 3.2 : 2.3), y: y - (isLocked ? 3.2 : 2.3),
         width: isLocked ? 6.4 : 4.6, height: isLocked ? 6.4 : 4.6,
-        fill: isLocked ? "#1E88E5" : "#222222", stroke: "#F4F4F2", "stroke-width": "0.8",
+        fill: isLocked ? "var(--signal-accent)" : "var(--ink-primary)", stroke: "var(--bg-canvas)", "stroke-width": "0.8",
         style: "cursor:pointer;"
       });
       sq.addEventListener("click", () => { state.lockedTrainId = tr.id; });
@@ -631,10 +631,10 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const isMaj = Math.round(t) % majorMod === 0;
       svg.appendChild(svgEl("line", {
         x1: x, y1: padT, x2: x, y2: padT + plotH,
-        stroke: isMaj ? "#D4D4D0" : "#EAEAE6", "stroke-width": "0.8"
+        stroke: isMaj ? "var(--line-hairline)" : "var(--line-faint)", "stroke-width": "0.8"
       }));
       if (isMaj) {
-        const lbl = svgEl("text", { x, y: padT - 6, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "#9E9E9A" });
+        const lbl = svgEl("text", { x, y: padT - 6, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "var(--ink-muted)" });
         lbl.textContent = formatSimTime(t, false);
         svg.appendChild(lbl);
       }
@@ -646,12 +646,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const isSel = state.selectedStationId === st.id;
       svg.appendChild(svgEl("line", {
         x1: padL, y1: y, x2: padL + plotW, y2: y,
-        stroke: isSel ? "#1E88E5" : (st.pass ? "#D6D6D1" : "#EAEAE6"), "stroke-width": isSel ? "1" : "0.75"
+        stroke: isSel ? "var(--signal-accent)" : (st.pass ? "var(--line-hairline)" : "var(--line-faint)"), "stroke-width": isSel ? "1" : "0.75"
       }));
       const lbl = svgEl("text", {
         x: padL - 5, y: y + 2.8, "text-anchor": "end",
         "font-family": "var(--font-mono)", "font-size": "7.8",
-        fill: isSel ? "#1E88E5" : (st.pass ? "#222222" : "#6E6E6B"), style: "cursor:pointer;"
+        fill: isSel ? "var(--signal-accent)" : (st.pass ? "var(--ink-primary)" : "var(--ink-secondary)"), style: "cursor:pointer;"
       });
       lbl.textContent = st.id;
       lbl.addEventListener("click", (ev) => {
@@ -684,7 +684,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
       const poly = svgEl("polyline", {
         points: pts.join(" "), fill: "none",
-        stroke: isLocked ? "#1E88E5" : (dir === "FWD" ? "#555552" : "#9E9E99"),
+        stroke: isLocked ? "var(--signal-accent)" : (dir === "FWD" ? "var(--ink-secondary)" : "var(--ink-muted)"),
         "stroke-width": isLocked ? "1.7" : "0.9",
         style: "cursor:pointer;"
       });
@@ -702,8 +702,8 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
     // Vertical Signal Blue Playhead + 4px Square Intersections
     const playX = tToX(state.simMinutes);
-    svg.appendChild(svgEl("line", { x1: playX, y1: padT - 4, x2: playX, y2: padT + plotH + 4, stroke: "#1E88E5", "stroke-width": "1.1" }));
-    svg.appendChild(svgEl("rect", { x: playX - 2, y: padT - 6, width: 4, height: 4, fill: "#1E88E5" }));
+    svg.appendChild(svgEl("line", { x1: playX, y1: padT - 4, x2: playX, y2: padT + plotH + 4, stroke: "var(--signal-accent)", "stroke-width": "1.1" }));
+    svg.appendChild(svgEl("rect", { x: playX - 2, y: padT - 6, width: 4, height: 4, fill: "var(--signal-accent)" }));
 
     trains.forEach((tr) => {
       const y = kmToY(tr.km);
@@ -711,7 +711,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const sz = isLocked ? 6 : 4;
       const sq = svgEl("rect", {
         x: playX - sz / 2, y: y - sz / 2, width: sz, height: sz,
-        fill: "#1E88E5", stroke: "#F4F4F2", "stroke-width": "0.75", style: "cursor:pointer;"
+        fill: "var(--signal-accent)", stroke: "var(--bg-canvas)", "stroke-width": "0.75", style: "cursor:pointer;"
       });
       sq.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -720,7 +720,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       svg.appendChild(sq);
     });
 
-    const tLbl = svgEl("text", { x: playX, y: padT + plotH + 15, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8.2", fill: "#1E88E5" });
+    const tLbl = svgEl("text", { x: playX, y: padT + plotH + 15, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8.2", fill: "var(--signal-accent)" });
     tLbl.textContent = formatSimTime(state.simMinutes, true);
     svg.appendChild(tLbl);
   }
@@ -776,7 +776,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const unit = document.createElement("span");
       unit.className = "telemetry";
       unit.style.fontSize = "10.5px";
-      unit.style.color = isLocked ? "#1E88E5" : "#222222";
+      unit.style.color = isLocked ? "var(--signal-accent)" : "var(--ink-primary)";
       unit.textContent = id;
 
       const direction = document.createElement("span");
@@ -787,7 +787,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const status = document.createElement("span");
       status.className = "telemetry";
       status.style.fontSize = "10px";
-      status.style.color = isSignal ? "#1E88E5" : "#6E6E6B";
+      status.style.color = isSignal ? "var(--signal-accent)" : "var(--ink-secondary)";
       if (truncate) Object.assign(status.style, { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" });
       status.textContent = label;
 
@@ -849,32 +849,32 @@ export function startTransitInstruments(root: HTMLDivElement) {
       hRight.textContent = tr.isSwitchback
         ? `SWITCHBACK // REV (${tr.sbTag})`
         : `PITCH ${trueDeg >= 0 ? "+" : ""}${trueDeg.toFixed(2)}°`;
-      hRight.style.color = tr.isSwitchback || Math.abs(tr.grade) > 55 ? "#1E88E5" : "#6E6E6B";
+      hRight.style.color = tr.isSwitchback || Math.abs(tr.grade) > 55 ? "var(--signal-accent)" : "var(--ink-secondary)";
 
       sbWrap.style.display = tr.isSwitchback ? "block" : "none";
       if (tr.isSwitchback) sbFill.style.width = `${Math.round(tr.dwellFrac * 100)}%`;
 
       // Horizon reference & degree scale ticks
-      svg.appendChild(svgEl("line", { x1: 24, y1: 44, x2: 336, y2: 44, stroke: "#D4D4D0", "stroke-width": "1", "stroke-dasharray": "3 3" }));
-      svg.appendChild(svgEl("line", { x1: 180, y1: 12, x2: 180, y2: 76, stroke: "#E2E2DD", "stroke-width": "0.8" }));
+      svg.appendChild(svgEl("line", { x1: 24, y1: 44, x2: 336, y2: 44, stroke: "var(--line-hairline)", "stroke-width": "1", "stroke-dasharray": "3 3" }));
+      svg.appendChild(svgEl("line", { x1: 180, y1: 12, x2: 180, y2: 76, stroke: "var(--line-faint)", "stroke-width": "0.8" }));
       [24, 336].forEach((x) => {
-        svg.appendChild(svgEl("line", { x1: x, y1: 20, x2: x, y2: 68, stroke: "#9E9E9A", "stroke-width": "1" }));
-        svg.appendChild(svgEl("line", { x1: x - 4, y1: 24, x2: x + 4, y2: 24, stroke: "#9E9E9A", "stroke-width": "0.8" }));
-        svg.appendChild(svgEl("line", { x1: x - 4, y1: 64, x2: x + 4, y2: 64, stroke: "#9E9E9A", "stroke-width": "0.8" }));
+        svg.appendChild(svgEl("line", { x1: x, y1: 20, x2: x, y2: 68, stroke: "var(--ink-muted)", "stroke-width": "1" }));
+        svg.appendChild(svgEl("line", { x1: x - 4, y1: 24, x2: x + 4, y2: 24, stroke: "var(--ink-muted)", "stroke-width": "0.8" }));
+        svg.appendChild(svgEl("line", { x1: x - 4, y1: 64, x2: x + 4, y2: 64, stroke: "var(--ink-muted)", "stroke-width": "0.8" }));
       });
 
       // Tilting Railcar Body & Grade Beam
       const beam = svgEl("g", { transform: `rotate(${visualDeg.toFixed(2)} 180 44)` });
-      beam.appendChild(svgEl("line", { x1: 58, y1: 44, x2: 302, y2: 44, stroke: "#222222", "stroke-width": "1.4" }));
+      beam.appendChild(svgEl("line", { x1: 58, y1: 44, x2: 302, y2: 44, stroke: "var(--ink-primary)", "stroke-width": "1.4" }));
       beam.appendChild(svgEl("rect", {
         x: 118, y: 26, width: 124, height: 18,
-        fill: "#ECECE9", stroke: tr.isSwitchback ? "#1E88E5" : "#222222", "stroke-width": "1.2"
+        fill: "var(--bg-surface)", stroke: tr.isSwitchback ? "var(--signal-accent)" : "var(--ink-primary)", "stroke-width": "1.2"
       }));
-      beam.appendChild(svgEl("line", { x1: 118, y1: 35, x2: 242, y2: 35, stroke: "#9E9E9A", "stroke-width": "0.8" }));
-      beam.appendChild(svgEl("rect", { x: 177, y: 41, width: 6, height: 6, fill: "#1E88E5" }));
+      beam.appendChild(svgEl("line", { x1: 118, y1: 35, x2: 242, y2: 35, stroke: "var(--ink-muted)", "stroke-width": "0.8" }));
+      beam.appendChild(svgEl("rect", { x: 177, y: 41, width: 6, height: 6, fill: "var(--signal-accent)" }));
       svg.appendChild(beam);
 
-      const lbl = svgEl("text", { x: 180, y: 83, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8.2", fill: "#6E6E6B" });
+      const lbl = svgEl("text", { x: 180, y: 83, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8.2", fill: "var(--ink-secondary)" });
       lbl.textContent = `GRADE ${tr.grade >= 0 ? "+" : ""}${tr.grade.toFixed(1)}‰ · MAX ±80.0‰`;
       svg.appendChild(lbl);
     } else if (state.activeLine === "enoden") {
@@ -885,42 +885,42 @@ export function startTransitInstruments(root: HTMLDivElement) {
       if (tr.statusKey === "streetRun") {
         hLeft.textContent = dict.inst.enodenStreet;
         hRight.textContent = "R467 SHARED · MAX 15KM/H";
-        hRight.style.color = "#1E88E5";
+        hRight.style.color = "var(--signal-accent)";
 
-        svg.appendChild(svgEl("line", { x1: 16, y1: 68, x2: 344, y2: 68, stroke: "#222222", "stroke-width": "1.1" }));
-        svg.appendChild(svgEl("rect", { x: 146, y: 24, width: 68, height: 40, fill: "#ECECE9", stroke: "#1E88E5", "stroke-width": "1.3" }));
-        svg.appendChild(svgEl("line", { x1: 146, y1: 42, x2: 214, y2: 42, stroke: "#1E88E5", "stroke-width": "0.8" }));
-        svg.appendChild(svgEl("rect", { x: 162, y: 64, width: 4, height: 4, fill: "#222222" }));
-        svg.appendChild(svgEl("rect", { x: 194, y: 64, width: 4, height: 4, fill: "#222222" }));
+        svg.appendChild(svgEl("line", { x1: 16, y1: 68, x2: 344, y2: 68, stroke: "var(--ink-primary)", "stroke-width": "1.1" }));
+        svg.appendChild(svgEl("rect", { x: 146, y: 24, width: 68, height: 40, fill: "var(--bg-surface)", stroke: "var(--signal-accent)", "stroke-width": "1.3" }));
+        svg.appendChild(svgEl("line", { x1: 146, y1: 42, x2: 214, y2: 42, stroke: "var(--signal-accent)", "stroke-width": "0.8" }));
+        svg.appendChild(svgEl("rect", { x: 162, y: 64, width: 4, height: 4, fill: "var(--ink-primary)" }));
+        svg.appendChild(svgEl("rect", { x: 194, y: 64, width: 4, height: 4, fill: "var(--ink-primary)" }));
         // Adjacent vehicle lanes & clearance arrows
-        svg.appendChild(svgEl("rect", { x: 46, y: 38, width: 38, height: 28, fill: "none", stroke: "#9E9E9A", "stroke-width": "0.9", "stroke-dasharray": "3 2" }));
-        svg.appendChild(svgEl("rect", { x: 276, y: 38, width: 38, height: 28, fill: "none", stroke: "#9E9E9A", "stroke-width": "0.9", "stroke-dasharray": "3 2" }));
-        svg.appendChild(svgEl("line", { x1: 88, y1: 50, x2: 142, y2: 50, stroke: "#1E88E5", "stroke-width": "0.9", "stroke-dasharray": "2 2" }));
-        svg.appendChild(svgEl("line", { x1: 218, y1: 50, x2: 272, y2: 50, stroke: "#1E88E5", "stroke-width": "0.9", "stroke-dasharray": "2 2" }));
-        const lbl = svgEl("text", { x: 180, y: 82, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "#1E88E5" });
+        svg.appendChild(svgEl("rect", { x: 46, y: 38, width: 38, height: 28, fill: "none", stroke: "var(--ink-muted)", "stroke-width": "0.9", "stroke-dasharray": "3 2" }));
+        svg.appendChild(svgEl("rect", { x: 276, y: 38, width: 38, height: 28, fill: "none", stroke: "var(--ink-muted)", "stroke-width": "0.9", "stroke-dasharray": "3 2" }));
+        svg.appendChild(svgEl("line", { x1: 88, y1: 50, x2: 142, y2: 50, stroke: "var(--signal-accent)", "stroke-width": "0.9", "stroke-dasharray": "2 2" }));
+        svg.appendChild(svgEl("line", { x1: 218, y1: 50, x2: 272, y2: 50, stroke: "var(--signal-accent)", "stroke-width": "0.9", "stroke-dasharray": "2 2" }));
+        const lbl = svgEl("text", { x: 180, y: 82, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "var(--signal-accent)" });
         lbl.textContent = "1067MM NARROW GAUGE · CLEARANCE 1.1M";
         svg.appendChild(lbl);
       } else if (tr.statusKey === "tunnel") {
         hLeft.textContent = dict.inst.enodenTunnel;
         hRight.textContent = "BRICK BORE · 200M";
-        hRight.style.color = "#6E6E6B";
+        hRight.style.color = "var(--ink-secondary)";
 
-        svg.appendChild(svgEl("line", { x1: 30, y1: 68, x2: 330, y2: 68, stroke: "#222222", "stroke-width": "1" }));
-        svg.appendChild(svgEl("path", { d: "M 118,68 L 118,38 A 62,28 0 0 1 242,38 L 242,68", fill: "none", stroke: "#6E6E6B", "stroke-width": "1.2", "stroke-dasharray": "3 2" }));
-        svg.appendChild(svgEl("rect", { x: 148, y: 28, width: 64, height: 36, fill: "#ECECE9", stroke: "#222222", "stroke-width": "1.2" }));
-        const lbl = svgEl("text", { x: 180, y: 82, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "#6E6E6B" });
+        svg.appendChild(svgEl("line", { x1: 30, y1: 68, x2: 330, y2: 68, stroke: "var(--ink-primary)", "stroke-width": "1" }));
+        svg.appendChild(svgEl("path", { d: "M 118,68 L 118,38 A 62,28 0 0 1 242,38 L 242,68", fill: "none", stroke: "var(--ink-secondary)", "stroke-width": "1.2", "stroke-dasharray": "3 2" }));
+        svg.appendChild(svgEl("rect", { x: 148, y: 28, width: 64, height: 36, fill: "var(--bg-surface)", stroke: "var(--ink-primary)", "stroke-width": "1.2" }));
+        const lbl = svgEl("text", { x: 180, y: 82, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "var(--ink-secondary)" });
         lbl.textContent = "GOKURAKUJI TUNNEL · 1067MM";
         svg.appendChild(lbl);
       } else {
         hLeft.textContent = dict.inst.enodenCoast;
         hRight.textContent = `SHORE ${shoreM}M · SWELL 0.6M`;
-        hRight.style.color = tr.statusKey === "coastal" ? "#1E88E5" : "#6E6E6B";
+        hRight.style.color = tr.statusKey === "coastal" ? "var(--signal-accent)" : "var(--ink-secondary)";
 
         // Seawall embankment + Track + Live Sagami Bay Wave
-        svg.appendChild(svgEl("polyline", { points: "16,50 185,50 205,70 344,70", fill: "none", stroke: "#222222", "stroke-width": "1.1" }));
-        svg.appendChild(svgEl("rect", { x: 74, y: 18, width: 56, height: 30, fill: "#ECECE9", stroke: tr.statusKey === "coastal" ? "#1E88E5" : "#222222", "stroke-width": "1.2" }));
+        svg.appendChild(svgEl("polyline", { points: "16,50 185,50 205,70 344,70", fill: "none", stroke: "var(--ink-primary)", "stroke-width": "1.1" }));
+        svg.appendChild(svgEl("rect", { x: 74, y: 18, width: 56, height: 30, fill: "var(--bg-surface)", stroke: tr.statusKey === "coastal" ? "var(--signal-accent)" : "var(--ink-primary)", "stroke-width": "1.2" }));
         // R134 lane marker beside track
-        svg.appendChild(svgEl("line", { x1: 142, y1: 47, x2: 176, y2: 47, stroke: "#9E9E9A", "stroke-width": "1", "stroke-dasharray": "4 2" }));
+        svg.appendChild(svgEl("line", { x1: 142, y1: 47, x2: 176, y2: 47, stroke: "var(--ink-muted)", "stroke-width": "1", "stroke-dasharray": "4 2" }));
         // Live Sagami Bay Swell Wave on right side
         let waveD = "";
         for (let i = 0; i <= 28; i++) {
@@ -929,8 +929,8 @@ export function startTransitInstruments(root: HTMLDivElement) {
           const y = 60 + Math.sin(t * Math.PI * 5 + state.wavePhase) * 3.5;
           waveD += (i === 0 ? "M" : "L") + `${x.toFixed(1)},${y.toFixed(1)}`;
         }
-        svg.appendChild(svgEl("path", { d: waveD, fill: "none", stroke: tr.statusKey === "coastal" ? "#1E88E5" : "#6E6E6B", "stroke-width": "1.1" }));
-        const lbl = svgEl("text", { x: 180, y: 83, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "#6E6E6B" });
+        svg.appendChild(svgEl("path", { d: waveD, fill: "none", stroke: tr.statusKey === "coastal" ? "var(--signal-accent)" : "var(--ink-secondary)", "stroke-width": "1.1" }));
+        const lbl = svgEl("text", { x: 180, y: 83, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "8", fill: "var(--ink-secondary)" });
         lbl.textContent = "1067MM TRACK | R134 | SAGAMI BAY SEAWALL";
         svg.appendChild(lbl);
       }
@@ -940,23 +940,23 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const inLoop = tr.statusKey === "loopClimb" || tr.statusKey === "loopDesc";
       hLeft.textContent = dict.inst.yuriTitle;
       hRight.textContent = `HDG ${pad(Math.round(tr.headingDeg), 3)}° · ${tr.psdOpen > 0.05 ? "PSD OPEN" : "PSD CLOSED"}`;
-      hRight.style.color = inLoop || tr.psdOpen > 0.05 ? "#1E88E5" : "#6E6E6B";
+      hRight.style.color = inLoop || tr.psdOpen > 0.05 ? "var(--signal-accent)" : "var(--ink-secondary)";
 
       // Vertical divider between A and B
-      svg.appendChild(svgEl("line", { x1: 174, y1: 4, x2: 174, y2: 84, stroke: "#D4D4D0", "stroke-width": "1" }));
+      svg.appendChild(svgEl("line", { x1: 174, y1: 4, x2: 174, y2: 84, stroke: "var(--line-hairline)", "stroke-width": "1" }));
 
       // (A) 360° Yaw Compass Ring (left side, center 86, 44)
       const cx = 86, cy = 44, r = 32;
-      svg.appendChild(svgEl("circle", { cx, cy, r, fill: "none", stroke: "#D4D4D0", "stroke-width": "1" }));
+      svg.appendChild(svgEl("circle", { cx, cy, r, fill: "none", stroke: "var(--line-hairline)", "stroke-width": "1" }));
       [0, 90, 180, 270].forEach((deg) => {
         const rad = ((deg - 90) * Math.PI) / 180;
         svg.appendChild(svgEl("line", {
           x1: cx + Math.cos(rad) * (r - 4), y1: cy + Math.sin(rad) * (r - 4),
           x2: cx + Math.cos(rad) * r, y2: cy + Math.sin(rad) * r,
-          stroke: "#6E6E6B", "stroke-width": "1"
+          stroke: "var(--ink-secondary)", "stroke-width": "1"
         }));
       });
-      const nTxt = svgEl("text", { x: cx, y: cy - r - 3, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.2", fill: "#9E9E9A" });
+      const nTxt = svgEl("text", { x: cx, y: cy - r - 3, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.2", fill: "var(--ink-muted)" });
       nTxt.textContent = "N";
       svg.appendChild(nTxt);
 
@@ -964,7 +964,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
         const frac = Math.max(0, Math.min(1, (tr.km - 3.4) / 1.5));
         const circ = 2 * Math.PI * (r - 6);
         svg.appendChild(svgEl("circle", {
-          cx, cy, r: r - 6, fill: "none", stroke: "#1E88E5", "stroke-width": "1.2",
+          cx, cy, r: r - 6, fill: "none", stroke: "var(--signal-accent)", "stroke-width": "1.2",
           "stroke-dasharray": circ.toFixed(1), "stroke-dashoffset": (circ * (1 - frac * 0.75)).toFixed(1),
           transform: `rotate(90 ${cx} ${cy})`
         }));
@@ -973,24 +973,24 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const hRad = ((tr.headingDeg - 90) * Math.PI) / 180;
       svg.appendChild(svgEl("line", {
         x1: cx, y1: cy, x2: cx + Math.cos(hRad) * (r - 3), y2: cy + Math.sin(hRad) * (r - 3),
-        stroke: inLoop ? "#1E88E5" : "#222222", "stroke-width": "1.5"
+        stroke: inLoop ? "var(--signal-accent)" : "var(--ink-primary)", "stroke-width": "1.5"
       }));
-      svg.appendChild(svgEl("rect", { x: cx - 2, y: cy - 2, width: 4, height: 4, fill: inLoop ? "#1E88E5" : "#222222" }));
+      svg.appendChild(svgEl("rect", { x: cx - 2, y: cy - 2, width: 4, height: 4, fill: inLoop ? "var(--signal-accent)" : "var(--ink-primary)" }));
 
       // (B) AGT Rubber-Tire Guideway & PSD (right side, center 268)
       const gx = 268;
-      svg.appendChild(svgEl("polyline", { points: `${gx - 48},42 ${gx - 48},74 ${gx + 48},74 ${gx + 48},42`, fill: "none", stroke: "#6E6E6B", "stroke-width": "1.2" }));
-      svg.appendChild(svgEl("line", { x1: gx - 48, y1: 56, x2: gx - 41, y2: 56, stroke: inLoop ? "#1E88E5" : "#222222", "stroke-width": "1.4" }));
-      svg.appendChild(svgEl("line", { x1: gx + 41, y1: 56, x2: gx + 48, y2: 56, stroke: inLoop ? "#1E88E5" : "#222222", "stroke-width": "1.4" }));
-      svg.appendChild(svgEl("rect", { x: gx - 32, y: 24, width: 64, height: 38, fill: "#ECECE9", stroke: tr.psdOpen > 0.05 || inLoop ? "#1E88E5" : "#222222", "stroke-width": "1.2" }));
-      svg.appendChild(svgEl("rect", { x: gx - 24, y: 62, width: 8, height: 11, fill: "#222222" }));
-      svg.appendChild(svgEl("rect", { x: gx + 16, y: 62, width: 8, height: 11, fill: "#222222" }));
+      svg.appendChild(svgEl("polyline", { points: `${gx - 48},42 ${gx - 48},74 ${gx + 48},74 ${gx + 48},42`, fill: "none", stroke: "var(--ink-secondary)", "stroke-width": "1.2" }));
+      svg.appendChild(svgEl("line", { x1: gx - 48, y1: 56, x2: gx - 41, y2: 56, stroke: inLoop ? "var(--signal-accent)" : "var(--ink-primary)", "stroke-width": "1.4" }));
+      svg.appendChild(svgEl("line", { x1: gx + 41, y1: 56, x2: gx + 48, y2: 56, stroke: inLoop ? "var(--signal-accent)" : "var(--ink-primary)", "stroke-width": "1.4" }));
+      svg.appendChild(svgEl("rect", { x: gx - 32, y: 24, width: 64, height: 38, fill: "var(--bg-surface)", stroke: tr.psdOpen > 0.05 || inLoop ? "var(--signal-accent)" : "var(--ink-primary)", "stroke-width": "1.2" }));
+      svg.appendChild(svgEl("rect", { x: gx - 24, y: 62, width: 8, height: 11, fill: "var(--ink-primary)" }));
+      svg.appendChild(svgEl("rect", { x: gx + 16, y: 62, width: 8, height: 11, fill: "var(--ink-primary)" }));
       // Platform Screen Doors [ ||  || ]
       const gap = tr.psdOpen * 16;
-      const psdCol = tr.psdOpen > 0.05 ? "#1E88E5" : "#6E6E6B";
+      const psdCol = tr.psdOpen > 0.05 ? "var(--signal-accent)" : "var(--ink-secondary)";
       svg.appendChild(svgEl("line", { x1: gx - 38, y1: 12, x2: gx - 2 - gap, y2: 12, stroke: psdCol, "stroke-width": "2" }));
       svg.appendChild(svgEl("line", { x1: gx + 2 + gap, y1: 12, x2: gx + 38, y2: 12, stroke: psdCol, "stroke-width": "2" }));
-      const bLbl = svgEl("text", { x: gx, y: 85, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.2", fill: "#9E9E9A" });
+      const bLbl = svgEl("text", { x: gx, y: 85, "text-anchor": "middle", "font-family": "var(--font-mono)", "font-size": "7.2", fill: "var(--ink-muted)" });
       bLbl.textContent = "AGT RUBBER-TIRE · PSD";
       svg.appendChild(bLbl);
     }
@@ -1024,7 +1024,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
     strip.classList.toggle("is-signal", tr.isSignalStatus);
     const badge = element("lockStatusBadge");
     badge.textContent = dict.status[tr.statusKey];
-    badge.style.color = tr.isSignalStatus ? "#1E88E5" : "#222222";
+    badge.style.color = tr.isSignalStatus ? "var(--signal-accent)" : "var(--ink-primary)";
     element("lockKpReadout").textContent = `KP ${tr.km.toFixed(2)} KM`;
 
     element("kvSpeed").textContent = `${tr.speed.toFixed(1)} km/h`;
@@ -1286,6 +1286,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const lid = (b.getAttribute("data-line") ?? "");
       const act = lid === lineId;
       b.classList.toggle("is-active", act);
+      b.setAttribute("aria-pressed", String(act));
       const raw = lid === "hakone" ? "01: HAKONE" : (lid === "enoden" ? "02: ENODEN" : "03: YURIKAMOME");
       b.textContent = act ? `[${raw}]` : raw;
     });
@@ -1329,14 +1330,19 @@ export function startTransitInstruments(root: HTMLDivElement) {
   }
 
   // Wire route and simulation controls.
-  all(".line-btn").forEach((b) => {
-    b.addEventListener("click", () => switchLine(b.dataset.line as RouteId));
+  all(".line-btn").forEach((button) => {
+    button.addEventListener("click", () => {
+      const line = button.dataset.line as RouteId;
+      if (line === state.activeLine) switchLine(line);
+      else useTelemetryStore.getState().setTransitRoute(line);
+    });
   });
 
   const btnPause = element("btnPause");
   btnPause.addEventListener("click", () => {
     state.isPaused = !state.isPaused;
     btnPause.classList.toggle("is-active", state.isPaused);
+    btnPause.setAttribute("aria-pressed", String(state.isPaused));
     btnPause.textContent = `[${state.isPaused ? I18N[state.lang].controls.run : I18N[state.lang].controls.pause}]`;
   });
 
@@ -1346,6 +1352,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       state.speed = sp;
       state.isPaused = false;
       btnPause.classList.remove("is-active");
+      btnPause.setAttribute("aria-pressed", "false");
       btnPause.textContent = `[${I18N[state.lang].controls.pause}]`;
       all(".speed-btn").forEach((x) => {
         const v = parseInt((x.getAttribute("data-speed") ?? ""), 10);
@@ -1441,11 +1448,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
     animate(tick);
   }
 
-  switchLine("hakone");
+  switchLine(useTelemetryStore.getState().transitRoute);
   animate(tick);
 
   const unsubscribe = useTelemetryStore.subscribe((next, previous) => {
     if (next.lang !== previous.lang) applyLanguage(next.lang);
+    if (next.transitRoute !== previous.transitRoute) switchLine(next.transitRoute);
   });
   return () => {
     unsubscribe();

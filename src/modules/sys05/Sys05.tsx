@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppFrame } from "../../components/layout/AppFrame";
 import { Sys05Footer, Sys05Header, Sys05Overlays } from "./Sys05Chrome";
 import { startSys05 } from "./sys05Runtime";
@@ -8,6 +8,7 @@ import { LabSigWorkspace } from "./workspaces/LabSigWorkspace";
 import { MatrixWorkspace } from "./workspaces/MatrixWorkspace";
 import { ResearchWorkspace } from "./workspaces/ResearchWorkspace";
 import { TimelineWorkspace } from "./workspaces/TimelineWorkspace";
+import { TransitWorkspace } from "./workspaces/TransitWorkspace";
 import { TypeSpecWorkspace } from "./workspaces/TypeSpecWorkspace";
 import { UiKitWorkspace } from "./workspaces/UiKitWorkspace";
 import "./sys05Surface.css";
@@ -15,6 +16,7 @@ import "./sys05Utilities.css";
 
 export default function Sys05() {
   const root = useRef<HTMLDivElement>(null);
+  const [transitActive, setTransitActive] = useState(false);
 
   useEffect(() => {
     const node = root.current;
@@ -24,7 +26,7 @@ export default function Sys05() {
     let stop: (() => void) | undefined;
     // Let the Strict Mode effect replay finish before initializing the instruments.
     queueMicrotask(() => {
-      if (!disposed) stop = startSys05(node);
+      if (!disposed) stop = startSys05(node, setTransitActive);
     });
     return () => {
       disposed = true;
@@ -39,6 +41,7 @@ export default function Sys05() {
         <main>
           <IndexWorkspace />
           <GeoMapWorkspace />
+          <TransitWorkspace active={transitActive} />
           <MatrixWorkspace />
           <LabSigWorkspace />
           <TimelineWorkspace />

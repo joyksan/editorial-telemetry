@@ -1,3 +1,5 @@
+import { WORKSPACES } from "./sys05Navigation";
+
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const OWNER = {
   github: 'https://github.com/joyksan',
@@ -5,10 +7,6 @@ export const OWNER = {
   email: 'joyksan@gmail.com'
 };
 export const THEMES = ['paper', 'vermilion', 'obsidian', 'blueprint'];
-export const WS_LABELS = {
-  index: '01 INDEX', geomap: '02 GEO_MAP', matrix: '03 MATRIX', labsig: '04 LAB_SIG',
-  timeline: '05 TIMELINE', typespec: '06 TYPE_SPEC', research: '07 RESEARCH', uikit: '08 UI_KIT'
-};
 export const I18N = {
   ko: {
     heroHtml: '여백과 정밀함 사이의<br />인터페이스 아카이브.',
@@ -104,7 +102,7 @@ export const GEO_CABLES = [['ICN','PUS'],['PUS','FUK'],['FUK','OSA'],['OSA','TYO
 
 export const ARCH_NODES = [
   { id: 'CLIENT_UI', x: 30, y: 36, w: 150, h: 52, role: '1px Swiss Grid Shell & Multilingual DOM Renderer', detail: 'Zero-radius layout layer using CSS gap: 1px framing, Pretendard JP Variable, and delegated event architecture.' },
-  { id: 'STATE_BUS', x: 245, y: 36, w: 150, h: 52, role: 'Deterministic Single-Source Reactive Store', detail: 'Synchronizes theme tokens, KO/JA/EN locale rules, keyboard shortcuts, and 8 active workspace views without external bloat.' },
+  { id: 'STATE_BUS', x: 245, y: 36, w: 150, h: 52, role: 'Deterministic Single-Source Reactive Store', detail: `Synchronizes theme tokens, KO/JA/EN locale rules, keyboard shortcuts, and ${WORKSPACES.length} active workspace views without external bloat.` },
   { id: 'SIGNAL_DSP', x: 460, y: 36, w: 150, h: 52, role: 'Shared Web Audio API Synth & Mechanical Foley', detail: 'Lazy-initialized AudioContext driving 162 BPM MIDI sync, 16x6 poly-sequencer, LPF/delay bus, and tactile micro-clicks.' },
   { id: 'GEO_ENGINE', x: 30, y: 146, w: 150, h: 52, role: 'Zero-Tile Vector Cartography & Haversine Solver', detail: 'Pure SVG equirectangular projection computing great-circle km/nm, bearings, subsea fiber RTT (n=1.468), and elevation scrubbing.' },
   { id: 'TOKEN_CORE', x: 245, y: 146, w: 150, h: 52, role: '4-Theme Semantic CSS Variable Engine', detail: 'Switches PAPER, VERMILION, OBSIDIAN, and BLUEPRINT palettes atomically while allowing live --signal-accent overrides.' },

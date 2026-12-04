@@ -1,5 +1,6 @@
 import { InstrumentSurface } from "../../components/layout/InstrumentSurface";
 import { startTransitInstruments } from "./transitInstruments";
+import { TransitRouteCards } from "./TransitRouteCards";
 import "./transitSurface.css";
 
 function RailwayToolbar() {
@@ -43,16 +44,16 @@ function TopographicAndElevationPanels() {
           <svg id="mapSvg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-label="Interactive Topographic Railway Map">
             <defs>
               <pattern id="patWaterHatch" width="10" height="6" patternUnits="userSpaceOnUse">
-                <line x1="0" y1="3" x2="10" y2="3" stroke="#E7E7E2" strokeWidth="0.65" />
+                <line x1="0" y1="3" x2="10" y2="3" stroke="var(--line-faint)" strokeWidth="0.65" />
               </pattern>
               <pattern id="patUrbanGrid" width="18" height="18" patternUnits="userSpaceOnUse">
-                <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#E0E0DB" strokeWidth="0.7" />
+                <path d="M 18 0 L 0 0 0 18" fill="none" stroke="var(--line-faint)" strokeWidth="0.7" />
               </pattern>
               <pattern id="patStreetIdle" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="5" stroke="#BDBDB7" strokeWidth="0.9" />
+                <line x1="0" y1="0" x2="0" y2="5" stroke="var(--transit-rule-strong)" strokeWidth="0.9" />
               </pattern>
               <pattern id="patStreetActive" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="5" stroke="#1E88E5" strokeWidth="1" opacity="0.6" />
+                <line x1="0" y1="0" x2="0" y2="5" stroke="var(--signal-accent)" strokeWidth="1" opacity="0.6" />
               </pattern>
               <clipPath id="yuriClipMain">
                 <polygon points="0,0 245,0 245,74 228,118 220,164 218,236 226,272 224,332 198,370 198,425 0,425" />
@@ -76,14 +77,14 @@ function TopographicAndElevationPanels() {
             <g id="layerStations" />
             <g id="layerLabels" />
             <g id="layerProfileSync" style={{"display":"none","pointerEvents":"none"}}>
-              <rect id="syncBox" x="-6" y="-6" width="12" height="12" fill="none" stroke="#1E88E5" strokeWidth="1" strokeDasharray="2 2" />
-              <rect id="syncDot" x="-2" y="-2" width="4" height="4" fill="#1E88E5" />
+              <rect id="syncBox" x="-6" y="-6" width="12" height="12" fill="none" stroke="var(--signal-accent)" strokeWidth="1" strokeDasharray="2 2" />
+              <rect id="syncDot" x="-2" y="-2" width="4" height="4" fill="var(--signal-accent)" />
             </g>
             <g id="layerTrains" />
             <g id="layerCrosshair" style={{"display":"none","pointerEvents":"none"}}>
-              <line id="crossH" x1="0" y1="0" x2="960" y2="0" stroke="#9E9E9A" strokeWidth="0.6" strokeDasharray="3 3" />
-              <line id="crossV" x1="0" y1="0" x2="0" y2="540" stroke="#9E9E9A" strokeWidth="0.6" strokeDasharray="3 3" />
-              <rect id="crossBox" x="-3" y="-3" width="6" height="6" fill="none" stroke="#6E6E6B" strokeWidth="0.8" />
+              <line id="crossH" x1="0" y1="0" x2="960" y2="0" stroke="var(--ink-muted)" strokeWidth="0.6" strokeDasharray="3 3" />
+              <line id="crossV" x1="0" y1="0" x2="0" y2="540" stroke="var(--ink-muted)" strokeWidth="0.6" strokeDasharray="3 3" />
+              <rect id="crossBox" x="-3" y="-3" width="6" height="6" fill="none" stroke="var(--ink-secondary)" strokeWidth="0.8" />
             </g>
           </svg>
         </div>
@@ -110,10 +111,10 @@ function TopographicAndElevationPanels() {
           <svg id="elevationSvg" viewBox="0 0 960 205" preserveAspectRatio="none" aria-label="Elevation and Alignment Profile Chart">
             <defs>
               <pattern id="patElevHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="6" stroke="#E3E3DE" strokeWidth="0.9" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke="var(--line-faint)" strokeWidth="0.9" />
               </pattern>
               <pattern id="patZoneDiag" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="5" stroke="#9A9A94" strokeWidth="0.85" />
+                <line x1="0" y1="0" x2="0" y2="5" stroke="var(--ink-muted)" strokeWidth="0.85" />
               </pattern>
             </defs>
             <g id="elevGrid" />
@@ -122,10 +123,10 @@ function TopographicAndElevationPanels() {
             <g id="elevStations" />
             <g id="elevTrains" />
             <g id="elevCursor" style={{"display":"none","pointerEvents":"none"}}>
-              <line id="elevCurLine" x1="0" y1="12" x2="0" y2="178" stroke="#1E88E5" strokeWidth="0.9" strokeDasharray="2 2" />
-              <rect id="elevCurDot" x="-2.5" y="-2.5" width="5" height="5" fill="#1E88E5" />
-              <rect id="elevCurTagBg" x="6" y="14" width="228" height="17" fill="#F4F4F2" stroke="#1E88E5" strokeWidth="0.8" />
-              <text id="elevCurTagTxt" x="11" y="25.5" fontFamily="var(--font-mono)" fontSize="9" fill="#222222">KP 0.0 · +96M · 0‰</text>
+              <line id="elevCurLine" x1="0" y1="12" x2="0" y2="178" stroke="var(--signal-accent)" strokeWidth="0.9" strokeDasharray="2 2" />
+              <rect id="elevCurDot" x="-2.5" y="-2.5" width="5" height="5" fill="var(--signal-accent)" />
+              <rect id="elevCurTagBg" x="6" y="14" width="228" height="17" fill="var(--bg-canvas)" stroke="var(--signal-accent)" strokeWidth="0.8" />
+              <text id="elevCurTagTxt" x="11" y="25.5" fontFamily="var(--font-mono)" fontSize="9" fill="var(--ink-primary)">KP 0.0 · +96M · 0‰</text>
             </g>
           </svg>
         </div>
@@ -242,12 +243,15 @@ function TransitFooter() {
 
 export default function TransitModule() {
   return (
-    <InstrumentSurface className="transit-surface" start={startTransitInstruments}>
-      <RailwayToolbar />
-      <TopographicAndElevationPanels />
-      <ScheduleAndInstrumentPanels />
-      <TransitFooter />
-    </InstrumentSurface>
+    <>
+      <InstrumentSurface className="transit-surface" start={startTransitInstruments}>
+        <RailwayToolbar />
+        <TopographicAndElevationPanels />
+        <ScheduleAndInstrumentPanels />
+        <TransitFooter />
+      </InstrumentSurface>
+      <TransitRouteCards />
+    </>
   );
 }
 

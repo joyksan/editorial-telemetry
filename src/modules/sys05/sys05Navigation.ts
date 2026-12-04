@@ -1,16 +1,42 @@
-export const WORKSPACES = ["index", "geomap", "matrix", "labsig", "timeline", "typespec", "research", "uikit"] as const;
+export const WORKSPACES = ["index", "geomap", "transit", "matrix", "labsig", "timeline", "typespec", "research", "uikit"] as const;
 export type Sys05Workspace = typeof WORKSPACES[number];
 
-const SYS05_HASH = "#/sys05";
+const WORKSPACE_NAMES: Record<Sys05Workspace, string> = {
+  index: "INDEX",
+  geomap: "GEO_MAP",
+  transit: "TRANSIT",
+  matrix: "MATRIX",
+  labsig: "LAB_SIG",
+  timeline: "TIMELINE",
+  typespec: "TYPE_SPEC",
+  research: "RESEARCH",
+  uikit: "UI_KIT",
+};
 
-export function hashForWorkspace(workspace: Sys05Workspace) {
-  return `${SYS05_HASH}/${workspace}`;
+const ARCHIVE_ROUTES: Readonly<Record<string, Sys05Workspace>> = {
+  "#/spec": "research",
+  "#/signal": "labsig",
+  "#/transit": "transit",
+  "#/index": "index",
+  "#phase-signal": "labsig",
+  "#phase-axioms": "research",
+  "#phase-lab": "typespec",
+  "#phase-archive": "index",
+};
+
+export function workspaceNumber(workspace: Sys05Workspace) {
+  return String(WORKSPACES.indexOf(workspace) + 1).padStart(2, "0");
 }
 
-export function isSys05Hash(hash: string) {
-  return hash === SYS05_HASH || hash.startsWith(`${SYS05_HASH}/`);
+export function workspaceLabel(workspace: Sys05Workspace) {
+  return `${workspaceNumber(workspace)} ${WORKSPACE_NAMES[workspace]}`;
+}
+
+export function hashForWorkspace(workspace: Sys05Workspace) {
+  return `#/sys05/${workspace}`;
 }
 
 export function workspaceFromHash(hash: string): Sys05Workspace {
+  if (Object.hasOwn(ARCHIVE_ROUTES, hash)) return ARCHIVE_ROUTES[hash];
   return WORKSPACES.find((workspace) => hash === hashForWorkspace(workspace)) ?? "index";
 }

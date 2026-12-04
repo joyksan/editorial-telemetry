@@ -1,8 +1,10 @@
+import { workspaceNumber } from "../sys05Navigation";
+
 export function TimelineWorkspace() {
   return (
     <section id="ws-timeline" className="swiss-grid workspace-view" aria-label="2023 to 2026 Release Ledger">
       <div className="grid-cell span-12 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-        <span className="spec-label" id="timelineHeading">[ 05 / 2023–2026 GANTT &amp; PHASE RELEASE LEDGER ]</span>
+        <span className="spec-label" id="timelineHeading">[ {workspaceNumber("timeline")} / 2023–2026 GANTT &amp; PHASE RELEASE LEDGER ]</span>
         <div className="flex flex-wrap items-center gap-1" id="tlCatBar">
           <button type="button" className="sys-btn spec-label is-active" data-tlcat="ALL"><span className="brk">[</span>ALL<span className="brk">]</span></button>
           <button type="button" className="sys-btn spec-label" data-tlcat="WEB">WEB</button>

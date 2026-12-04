@@ -1,8 +1,10 @@
+import { workspaceNumber } from "../sys05Navigation";
+
 export function MatrixWorkspace() {
   return (
     <section id="ws-matrix" className="swiss-grid workspace-view" aria-label="Architecture Matrix and Token Studio">
       <div className="grid-cell span-12 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="spec-label" id="matrixHeading">[ 03 / ARCHITECTURE MATRIX &amp; LIVE TOKEN STUDIO ]</span>
+        <span className="spec-label" id="matrixHeading">[ {workspaceNumber("matrix")} / ARCHITECTURE MATRIX &amp; LIVE TOKEN STUDIO ]</span>
         <span className="telemetry text-[10px] text-[var(--ink-muted)]">CLICK NODE TO INSPECT // CLICK TOKEN TO COPY</span>
       </div>
 

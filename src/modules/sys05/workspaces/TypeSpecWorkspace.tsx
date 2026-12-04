@@ -1,8 +1,10 @@
+import { workspaceNumber } from "../sys05Navigation";
+
 export function TypeSpecWorkspace() {
   return (
     <section id="ws-typespec" className="swiss-grid workspace-view" aria-label="Multilingual Typography Workbench">
       <div className="grid-cell span-12 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="spec-label" id="typespecHeading">[ 06 / KO · JA · EN TYPOGRAPHY WORKBENCH &amp; COVER COMPOSER ]</span>
+        <span className="spec-label" id="typespecHeading">[ {workspaceNumber("typespec")} / KO · JA · EN TYPOGRAPHY WORKBENCH &amp; COVER COMPOSER ]</span>
         <span className="telemetry text-[10px] text-[var(--ink-muted)]">PRETENDARD JP VARIABLE · GEIST MONO · BARLOW CONDENSED</span>
       </div>
 
