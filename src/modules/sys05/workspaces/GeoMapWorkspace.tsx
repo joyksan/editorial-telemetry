@@ -1,29 +1,30 @@
+import { GEO_H, GEO_MAP_SOURCE, GEO_W } from "../sys05Data";
 import { WorkspaceTitle } from "./WorkspaceTitle";
 
 export function GeoMapWorkspace() {
   return (
     <section id="ws-geomap" className="swiss-grid workspace-view" data-copy-attrs="" aria-label="Korea and Japan Vector Cartography">
       <WorkspaceTitle id="geoHeading">[ 02 / GEO_MAP ]</WorkspaceTitle>
-      <div className="grid-cell span-12 px-4 py-2 flex flex-wrap items-center justify-between gap-2 telemetry text-[10.5px]">
-        <div className="flex flex-wrap items-center gap-1" id="geoLayerBar">
-          <button type="button" className="sys-btn is-active" data-glayer="contours" data-copy-attrs="" title="CONTOURS" lang="en">[x] CONTOURS</button>
-          <button type="button" className="sys-btn is-active" data-glayer="graticule" data-copy-attrs="" title="GRATICULE" lang="en">[x] GRATICULE</button>
-          <button type="button" className="sys-btn is-active" data-glayer="cables" data-copy-attrs="" title="CABLES" lang="en">[x] CABLES</button>
-          <button type="button" className="sys-btn is-active" data-glayer="radar" data-copy-attrs="" title="RADAR" lang="en">[x] RADAR</button>
-          <button type="button" className="sys-btn is-active" data-glayer="labels" data-copy-attrs="" title="LABELS" lang="en">[x] LABELS</button>
+      <div className="grid-cell span-12 geo-toolbar telemetry">
+        <div className="geo-layer-controls" id="geoLayerBar" role="group" aria-label="Map layers" data-copy-attrs="">
+          <button type="button" className="sys-btn is-active" aria-pressed="true" data-glayer="contours" data-copy-attrs="" title="CONTOURS" lang="en">[x] CONTOURS</button>
+          <button type="button" className="sys-btn is-active" aria-pressed="true" data-glayer="graticule" data-copy-attrs="" title="GRATICULE" lang="en">[x] GRATICULE</button>
+          <button type="button" className="sys-btn is-active" aria-pressed="true" data-glayer="cables" data-copy-attrs="" title="CABLES" lang="en">[x] CABLES</button>
+          <button type="button" className="sys-btn is-active" aria-pressed="true" data-glayer="radar" data-copy-attrs="" title="RADAR" lang="en">[x] RADAR</button>
+          <button type="button" className="sys-btn is-active" aria-pressed="true" data-glayer="labels" data-copy-attrs="" title="LABELS" lang="en">[x] LABELS</button>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="geoMeasureBtn" className="wire-btn py-0.5 px-2 text-[10.5px]">[ MEASURE: OFF ]</button>
+        <div className="geo-map-controls">
+          <button type="button" id="geoMeasureBtn" aria-pressed="false" className="wire-btn py-0.5 px-2 text-[10.5px]">[ MEASURE: OFF ]</button>
           <button type="button" id="geoClearMeasBtn" className="sys-btn" data-copy="">[CLR]</button>
           <span className="text-[var(--line-hairline)]">|</span>
-          <button type="button" id="geoZoomIn" className="sys-btn">[+]</button>
-          <button type="button" id="geoZoomOut" className="sys-btn">[-]</button>
+          <button type="button" id="geoZoomIn" title="Zoom in" data-copy-attrs="" className="sys-btn">[+]</button>
+          <button type="button" id="geoZoomOut" title="Zoom out" data-copy-attrs="" className="sys-btn">[-]</button>
           <button type="button" id="geoResetBtn" className="sys-btn" data-copy="">[RESET]</button>
         </div>
       </div>
 
       {/* Left 9 Cols: Framed Vector Map + Interactive Elevation Profile */}
-      <div className="span-9 flex flex-col gap-[1px] bg-[var(--line-hairline)]">
+      <div className="span-9 geo-map-column">
         <div className="geo-frame">
           <div className="geo-corner telemetry">N/E</div>
           <div className="geo-ruler" id="geoRulerTop"></div>
@@ -31,37 +32,30 @@ export function GeoMapWorkspace() {
 
           <div className="geo-ruler" id="geoRulerLeft"></div>
           <div className="geo-stage" id="geoStage">
-            <div className="geo-hud top-2 left-2 flex items-center gap-3 telemetry text-[10px]">
-              <div className="flex items-center gap-1"><span className="text-[var(--signal-accent)]">▲</span><span>N</span></div>
-              <div className="border-l border-[var(--line-hairline)] pl-3">
-                <div className="flex justify-between gap-3 text-[var(--ink-secondary)]"><span>0</span><span id="geoScaleMid">100</span><span id="geoScaleMax">200 KM</span></div>
-                <div className="w-[90px] h-[4px] border-l border-r border-b border-[var(--ink-primary)] mt-0.5 flex"><span className="w-1/2 border-r border-[var(--ink-primary)]"></span></div>
-              </div>
-              <span id="geoZoomVal" className="text-[var(--ink-muted)]">1.00×</span>
-            </div>
-            <div className="geo-hud bottom-2 left-2 telemetry text-[10px] text-[var(--ink-secondary)]" id="geoHoverCoord">
-              LAT 37.567°N // LON 126.978°E // ALT +0038M
-            </div>
-
-            <svg id="geoMainSvg" viewBox="0 0 960 600" className="w-full h-full block" role="img" data-copy-attrs="" aria-label="Korea and Japan Topographic Map">
+            <div className="geo-north telemetry" lang="en" aria-hidden="true"><span>N</span><span>↑</span></div>
+            <svg id="geoMainSvg" viewBox={`0 0 ${GEO_W} ${GEO_H}`} className="w-full h-full block" role="img" data-copy-attrs="" aria-label="Korea and Japan Topographic Map">
               <defs>
-                <pattern id="seaHatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <line x1="0" y1="0" x2="0" y2="9" stroke="var(--line-faint)" strokeWidth="0.7" />
+                <pattern id="seaHatch" width="7" height="7" patternUnits="userSpaceOnUse">
+                  <path d="M2 4.5h.8" stroke="var(--map-contour)" strokeWidth=".65" opacity=".6" />
                 </pattern>
+                <clipPath id="geoLandClip"><path id="geoLandClipShape" clipRule="evenodd" /></clipPath>
               </defs>
               <g id="geoViewport">
                 <rect x="-400" y="-400" width="1760" height="1400" fill="url(#seaHatch)" opacity="0.55" />
                 <g id="gLayerGraticule"></g>
-                <g id="gLayerCoast"></g>
-                <g id="gLayerContours"></g>
+                <path id="geoCoastShape" className="geo-coast" fillRule="evenodd" />
+                <g id="gLayerContours" pointerEvents="none"></g>
                 <g id="gLayerCables"></g>
                 <g id="gLayerRadar"></g>
                 <g id="gLayerNodes"></g>
-                <g id="gLayerLabels"></g>
-                <g id="gLayerMeasure"></g>
-                <g id="gLayerScrubDot"></g>
+                <g id="gLayerLabels" pointerEvents="none"></g>
+                <g id="gLayerMeasure" pointerEvents="none"></g>
+                <g id="gLayerScrubDot" pointerEvents="none"></g>
               </g>
-              <g id="gLayerCrosshair" pointerEvents="none"></g>
+              <g id="gLayerCrosshair" visibility="hidden" pointerEvents="none" className="geo-crosshair">
+                <path id="geoCrossHorizontal" />
+                <path id="geoCrossVertical" />
+              </g>
             </svg>
           </div>
           <div className="geo-ruler" id="geoRulerRight"></div>
@@ -71,35 +65,31 @@ export function GeoMapWorkspace() {
           <div className="geo-corner telemetry">84</div>
         </div>
 
-        <section className="grid-cell p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-2">
-              <span className="spec-label" lang="en">ELEVATION &amp; BATHYMETRY CROSS-SECTION</span>
-              <span id="geoProfileRoute" className="telemetry text-[11px] text-[var(--signal-accent)]">ICN → TYO</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 telemetry text-[10.5px] text-[var(--ink-secondary)]">
-              <span id="geoStatDist">1154.0 KM (623.1 NM)</span>
-              <span id="geoStatBear">BRG: 099.4° ESE</span>
-              <span id="geoStatRtt">FIBER RTT (n=1.468): 11.3 MS</span>
-              <span id="geoStatFlt">FLT: 1H 22M</span>
-            </div>
+        <div className="grid-cell geo-map-readout telemetry">
+          <div className="geo-map-coordinates" lang="en">
+            <span id="geoHoverCoord">LAT 37.567°N // LON 126.978°E</span>
+            <span id="geoHoverAltitude">EST. +38 M</span>
           </div>
-          <div className="border border-[var(--line-hairline)] bg-[var(--bg-canvas)]">
-            <svg id="geoElevSvg" viewBox="0 0 1000 120" className="w-full h-auto block cursor-crosshair"></svg>
+          <div className="geo-map-scale" lang="en" title="Nominal scale at 37.5°N" data-copy-attrs="">
+            <span id="geoZoomVal">1.00×</span>
+            <span className="geo-scale-rule" aria-hidden="true" />
+            <span id="geoScaleMax">— KM</span>
           </div>
-        </section>
+          <a href={GEO_MAP_SOURCE} lang="en" target="_blank" rel="noopener noreferrer">NATURAL EARTH ↗</a>
+        </div>
+
       </div>
 
       {/* Right 3 Cols: Waypoint Inspector */}
-      <aside className="grid-cell span-3 p-4 flex flex-col justify-between gap-4">
-        <div className="space-y-3">
+      <aside className="grid-cell span-3 geo-inspector">
+        <div className="geo-inspector__detail">
           <div className="flex items-center justify-between border-b border-[var(--line-faint)] pb-2">
             <span className="spec-label" lang="en">WAYPOINT INSPECTOR</span>
             <span id="geoInspStatus" lang="en" className="telemetry text-[10px] text-[var(--signal-accent)]">PRIMARY</span>
           </div>
           <div>
             <div id="geoInspCode" className="telemetry text-[11px] text-[var(--ink-muted)]">ICN // 52S CG</div>
-            <h2 id="geoInspName" className="editorial-title text-[20px] mt-0.5 m-0">SEOUL</h2>
+            <h2 id="geoInspName" className="editorial-title geo-inspector__name m-0">SEOUL</h2>
           </div>
           <div className="grid grid-cols-2 gap-[1px] bg-[var(--line-hairline)] border border-[var(--line-hairline)]">
             <div className="bg-[var(--bg-canvas)] p-2"><div className="spec-label text-[9px] text-[var(--ink-muted)]" lang="en">COORDS</div><div id="geoInspCoords" className="telemetry text-[10px] mt-0.5">37.567°N</div></div>
@@ -109,11 +99,29 @@ export function GeoMapWorkspace() {
           <button type="button" id="geoMeasFromHereBtn" className="wire-btn is-signal w-full telemetry text-[10.5px]" data-copy="">[ MEASURE FROM HERE ]</button>
           <div className="telemetry text-[10px] text-[var(--ink-muted)]" data-copy="">Click up to 4 points on map in MEASURE mode.</div>
         </div>
-        <div className="space-y-1.5 pt-3 border-t border-[var(--line-faint)]">
+        <div className="geo-inspector__waypoints">
           <div className="spec-label text-[9.5px] text-[var(--ink-muted)]" lang="en">WAYPOINTS (08)</div>
-          <div id="geoQuickList" className="grid grid-cols-2 gap-1"></div>
+          <div id="geoQuickList" className="geo-waypoint-list"></div>
         </div>
       </aside>
+
+      <section className="grid-cell span-12 geo-profile" aria-labelledby="geoProfileTitle">
+        <div className="geo-panel-heading">
+          <h2 id="geoProfileTitle" className="spec-label" lang="en">ELEVATION &amp; BATHYMETRY CROSS-SECTION</h2>
+          <span className="telemetry geo-modeled" lang="en">MODELED PROFILE</span>
+        </div>
+        <dl className="geo-profile-metrics telemetry">
+          <div><dt>DISTANCE</dt><dd><span id="geoStatDist">—</span> <small id="geoStatNm"></small></dd></div>
+          <div><dt>BEARING</dt><dd id="geoStatBear">—</dd></div>
+          <div><dt>FIBER RTT</dt><dd id="geoStatRtt">—</dd></div>
+          <div><dt>FLIGHT EST.</dt><dd id="geoStatFlt">—</dd></div>
+        </dl>
+        <div className="geo-profile-plot">
+          <svg id="geoElevSvg" viewBox="0 0 720 148" preserveAspectRatio="none" role="img" aria-labelledby="geoProfileTitle geoProfileRoute" />
+          <p id="geoProfileEmpty" className="geo-profile-empty" data-copy="" hidden>Select two or more points to draw a profile.</p>
+        </div>
+        <div id="geoProfileRoute" className="geo-profile-route telemetry" lang="en">ICN → TYO</div>
+      </section>
     </section>
   );
 }

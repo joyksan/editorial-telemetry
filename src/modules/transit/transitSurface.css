@@ -74,15 +74,18 @@
 
   .transit-toolbar {
     grid-column: 1 / -1;
-    min-height: 36px;
-    padding: 3px 12px;
-    background-color: var(--bg-canvas);
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 4px 8px;
+    background-color: var(--bg-canvas);
   }
+  .transit-lines {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 760px;
+    min-width: 0;
+  }
+  .transit-transport { padding: 8px 12px; }
 
   .bar-group {
     display: flex;
@@ -144,9 +147,31 @@
     font-weight: 500;
   }
 
-  .line-btn.is-active {
-    background-color: var(--signal-soft);
+  .transit-lines .line-btn {
+    min-height: 58px;
+    display: grid;
+    justify-items: start;
+    justify-content: stretch;
+    gap: 1px;
+    padding: 6px 14px;
+    border-inline-end: 1px solid var(--line-hairline);
+    border-block-end: 1px solid transparent;
+    text-align: start;
   }
+  .route-tab-label {
+    color: var(--ink-primary);
+    font-family: var(--font-spec);
+    font-size: 14px;
+    letter-spacing: .12em;
+    line-height: 1.1;
+  }
+  .route-tab-label > span { color: var(--ink-secondary); }
+  .route-tab-key { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 9px; }
+  .transit-route-symbol { width: 66px; height: 24px; flex: 0 0 auto; }
+  .route-symbol-reference { stroke: var(--transit-rule-strong); stroke-width: .65px; }
+  .route-symbol-rail { stroke: var(--ink-secondary); stroke-width: 1.05px; }
+  .transit-lines .line-btn.is-active { border-block-end-color: var(--signal-accent); background-color: var(--signal-soft); }
+  .line-btn.is-active .route-symbol-rail { stroke: var(--signal-accent); stroke-width: 1.3px; }
 
   .inst-btn--box {
     border: 1px solid var(--line-hairline);
@@ -188,6 +213,16 @@
   .panel-header::-webkit-scrollbar {
     display: none;
   }
+  .transit-map-header {
+    flex-wrap: wrap;
+    min-height: 38px;
+    height: auto;
+    padding-block: 4px;
+    overflow: visible;
+  }
+  .transit-map-header .bar-group { min-width: 0; flex-wrap: wrap; flex-shrink: 1; }
+  .transit-map-layers { gap: 2px 8px; }
+  #mapPanelTitle { color: var(--ink-primary); }
 
   .panel-footer {
     height: 26px;
@@ -225,6 +260,13 @@
     width: 100%;
     height: 100%;
   }
+  .transit-station-label {
+    paint-order: stroke;
+    stroke: var(--bg-canvas);
+    stroke-width: 2.5px;
+    stroke-linejoin: round;
+  }
+  .transit-plot-boundary { fill: none; stroke: var(--line-hairline); stroke-width: .8px; pointer-events: none; }
 
   /* CRITICAL: Preserve razor-sharp 1px hairlines across all zoom levels (0.85x to 4.5x) */
   #mapSvg path,
@@ -427,7 +469,7 @@
   }
 
   .kv-val {
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--ink-primary);
     margin-top: 1px;
@@ -504,10 +546,6 @@
       grid-template-rows: auto auto auto auto;
     }
 
-    .transit-toolbar {
-      padding-inline: 10px;
-    }
-
     .left-stage,
     .right-rail {
       grid-column: 1 / -1;
@@ -515,7 +553,7 @@
     }
 
     .map-stage {
-      min-height: 320px;
+      min-height: 0;
       aspect-ratio: 960 / 540;
     }
 
@@ -543,6 +581,14 @@
   }
 
   @media (max-width: 640px) {
+    .transit-toolbar { grid-template-columns: minmax(0, 1fr); }
+    .transit-transport { border-top: 1px solid var(--line-hairline); }
+    .transit-lines .line-btn { padding-inline: 7px; min-height: 53px; }
+    .transit-lines .line-btn:last-child { border-inline-end: 0; }
+    .route-tab-label { font-size: 12px; letter-spacing: .06em; }
+    .transit-route-symbol { width: 47px; height: 19px; }
+    .transit-map-header .inst-btn { min-height: 28px; }
+    .elevation-stage { height: 138px; }
     .hide-sm {
       display: none;
     }

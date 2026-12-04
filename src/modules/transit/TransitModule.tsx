@@ -1,20 +1,46 @@
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
 import { translateSys05 } from "../sys05/sys05Copy";
 import { InstrumentSurface } from "../../components/layout/InstrumentSurface";
+import type { RouteId } from "../../data/routes/railGeometry";
 import { startTransitInstruments } from "./transitInstruments";
 import { TransitRouteCards } from "./TransitRouteCards";
 import "./transitSurface.css";
+
+const routeTabs = [
+  { id: "hakone", number: "01", name: "HAKONE", metric: "80‰" },
+  { id: "enoden", number: "02", name: "ENODEN", metric: "R28 M" },
+  { id: "yurikamome", number: "03", name: "YURIKAMOME", metric: "270°" },
+] as const;
+
+const routeSymbols: Record<RouteId, { reference: string; rail: string }> = {
+  hakone: { reference: "M2 22H64M8 4V22M31 4V22M56 4V22", rail: "M8 18H47L17 11H52L33 5H58" },
+  enoden: { reference: "M2 20q8-3 16 0t16 0t16 0t16 0", rail: "M5 5H20L29 13H50L60 5" },
+  yurikamome: { reference: "M2 19H64M19 16v6m21-6v6m16-6v6", rail: "M7 4V14a7 7 0 1 0 7-7H61" },
+};
+
+function RouteSymbol({ route }: { route: RouteId }) {
+  const { reference, rail } = routeSymbols[route];
+  return (
+    <svg className="transit-route-symbol" viewBox="0 0 66 24" fill="none" aria-hidden="true">
+      <path className="route-symbol-reference" d={reference} />
+      <path className="route-symbol-rail" d={rail} />
+    </svg>
+  );
+}
 
 function RailwayToolbar() {
   const lang = useTelemetryStore((state) => state.lang);
   return (
     <div className="transit-toolbar">
-      <nav className="bar-group" aria-label={translateSys05(lang, "Railway line selector")}>
-        <button type="button" className="inst-btn line-btn is-active" data-line="hakone" lang="en">[01: HAKONE]</button>
-        <button type="button" className="inst-btn line-btn" data-line="enoden" lang="en">02: ENODEN</button>
-        <button type="button" className="inst-btn line-btn" data-line="yurikamome" lang="en">03: YURIKAMOME</button>
+      <nav className="transit-lines" aria-label={translateSys05(lang, "Railway line selector")}>
+        {routeTabs.map(({ id, number, name, metric }) => (
+          <button key={id} type="button" className="inst-btn line-btn" data-line={id} aria-pressed={id === "hakone"} lang="en">
+            <span className="route-tab-label"><span>{number}</span> {name}</span>
+            <span className="route-tab-key"><RouteSymbol route={id} /><span>{metric}</span></span>
+          </button>
+        ))}
       </nav>
-      <div className="bar-group">
+      <div className="bar-group transit-transport">
         <span className="spec-label" style={{"fontSize":"10px"}}>SIM</span>
         <span id="simClockDisplay" className="telemetry" style={{"fontSize":"12px","fontWeight":"500","color":"var(--ink-primary)","minWidth":"62px"}}>14:14:00</span>
         <span className="bar-divider" />
@@ -32,12 +58,12 @@ function TopographicAndElevationPanels() {
   return (
     <div className="left-stage">
       <section className="module-panel" aria-label={translateSys05(lang, "Topographic Route Map")}>
-        <div className="panel-header">
-          <div className="bar-group" style={{"gap":"8px"}}>
-            <span id="mapPanelTitle" className="spec-label" style={{"color":"var(--ink-primary)"}}>[ 01 / HAKONE TOZAN SURVEY MAP ]</span>
-            <div id="dynamicLayerBar" className="bar-group" style={{"gap":"2px"}} />
+        <div className="panel-header transit-map-header">
+          <div className="bar-group transit-map-layers">
+            <span id="mapPanelTitle" className="spec-label">[ 01 / HAKONE TOZAN SURVEY MAP ]</span>
+            <div id="dynamicLayerBar" className="bar-group" role="group" aria-label={translateSys05(lang, "Map layers")} />
           </div>
-          <div className="bar-group" style={{"gap":"3px"}}>
+          <div className="bar-group transit-map-tools">
             <button id="btnZoomIn" type="button" className="inst-btn inst-btn--box" title={translateSys05(lang, "Zoom in")}>[+]</button>
             <button id="btnZoomOut" type="button" className="inst-btn inst-btn--box" title={translateSys05(lang, "Zoom out")}>[-]</button>
             <button id="btnZoomReset" type="button" className="inst-btn inst-btn--box" title={translateSys05(lang, "Reset camera")}>[RESET]</button>
@@ -48,7 +74,7 @@ function TopographicAndElevationPanels() {
           <svg id="mapSvg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-label={translateSys05(lang, "Interactive Topographic Railway Map")}>
             <defs>
               <pattern id="patWaterHatch" width="10" height="6" patternUnits="userSpaceOnUse">
-                <line x1="0" y1="3" x2="10" y2="3" stroke="var(--line-faint)" strokeWidth="0.65" />
+                <path d="M1 3H5" stroke="var(--transit-rule-strong)" opacity=".4" strokeWidth=".65" />
               </pattern>
               <pattern id="patUrbanGrid" width="18" height="18" patternUnits="userSpaceOnUse">
                 <path d="M 18 0 L 0 0 0 18" fill="none" stroke="var(--line-faint)" strokeWidth="0.7" />
@@ -147,16 +173,16 @@ function ScheduleAndInstrumentPanels() {
         <div className="panel-header">
           <span id="schedPanelTitle" className="spec-label" style={{"color":"var(--ink-primary)"}}>{"[ 02 / SCHEDULE & DIAGRAM ]"}</span>
           <div className="bar-group" style={{"gap":"2px"}} role="tablist">
-            <button id="tabDiagram" type="button" className="inst-btn is-active" role="tab" aria-selected="true">[DIAGRAM]</button>
+            <button id="tabDiagram" type="button" className="inst-btn is-active" role="tab" aria-selected="true" aria-controls="diagramWrap">[DIAGRAM]</button>
             <span style={{"color":"var(--line-hairline)","fontSize":"10px"}}>|</span>
-            <button id="tabTimetable" type="button" className="inst-btn" role="tab" aria-selected="false">TIMETABLE</button>
+            <button id="tabTimetable" type="button" className="inst-btn" role="tab" aria-selected="false" aria-controls="timetableWrap" tabIndex={-1}>TIMETABLE</button>
           </div>
         </div>
         <div className="schedule-body">
-          <div id="diagramWrap" className="diagram-wrap" title={translateSys05(lang, "Drag horizontally to scrub SIM TIME; click any diagonal trajectory to lock unit")}>
+          <div id="diagramWrap" className="diagram-wrap" role="tabpanel" aria-labelledby="tabDiagram" title={translateSys05(lang, "Drag horizontally to scrub SIM TIME; click any diagonal trajectory to lock unit")}>
             <svg id="diagramSvg" viewBox="0 0 440 430" preserveAspectRatio="none" aria-label={translateSys05(lang, "Train Diagram Stringline Chart")} />
           </div>
-          <div id="timetableWrap" className="timetable-wrap">
+          <div id="timetableWrap" className="timetable-wrap" role="tabpanel" aria-labelledby="tabTimetable">
             <div id="ttFilterStrip" className="tt-filter-strip" />
             <div className="tt-head">
               <span className="spec-label" style={{"fontSize":"9.5px"}} data-i18n="tt.time">TIME</span>

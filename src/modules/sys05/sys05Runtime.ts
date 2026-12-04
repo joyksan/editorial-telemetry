@@ -2,7 +2,7 @@ import { createInstrumentRuntime } from "../../engines/prototypeRuntime";
 import { bindSys05StaticCopy, readSys05Locale, saveSys05Locale, translateSys05 } from "./sys05Copy";
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
 import {
-  ARCH_NODES, GEO_BOUNDS, GEO_CABLES, GEO_COASTS, GEO_CONTOURS, GEO_H, GEO_W,
+  ARCH_NODES, GEO_BOUNDS, GEO_CABLES, GEO_CONTOURS, GEO_H, GEO_W,
   GEO_WAYPOINTS, I18N, OWNER, PROJECTS, RESEARCH_REFS, SVG_NS, SYNTH_PITCHES,
   SYNTH_PRESETS, THEMES, TIMELINE_ITEMS,
 } from "./sys05Data";
@@ -50,6 +50,8 @@ interface Sys05Elements {
 type InstrumentElement<Id extends string> = Id extends keyof Sys05Elements ? Sys05Elements[Id] : HTMLElement;
 type Language = keyof typeof I18N;
 type GeoSample = { lat: number; lon: number; alt: number; km: number };
+type GeoPoint = Pick<GeoSample, 'lat' | 'lon'>;
+const GEO_PROFILE = { height: 148, left: 47, right: 17, top: 14, bottom: 25 };
 type CommandItem = { g: string; l: string; search: string; fn: () => void };
 
 export function startSys05(root: HTMLDivElement, setTransitActive: (active: boolean) => void) {
@@ -762,48 +764,76 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     return -Math.round(130 + sea + Math.sin(lon * 4 + lat * 3) * 60);
   }
 
+  function svgPointer(svg: SVGSVGElement, cx: number, cy: number) {
+    const matrix = svg.getScreenCTM();
+    return matrix ? new DOMPoint(cx, cy).matrixTransform(matrix.inverse()) : null;
+  }
+
   function updateGeoTransform() {
-    const vp = $('geoViewport');
-    if (vp) vp.setAttribute('transform', 'translate(' + state.geoPanX.toFixed(1) + ' ' + state.geoPanY.toFixed(1) + ') scale(' + state.geoZoom.toFixed(3) + ')');
-    const zv = $('geoZoomVal'); if (zv) zv.textContent = state.geoZoom.toFixed(2) + '×';
-    const km90 = (haversineKm(37.5, GEO_BOUNDS.minLon, 37.5, GEO_BOUNDS.maxLon) * (90 / GEO_W)) / state.geoZoom;
-    const sm = $('geoScaleMid'); if (sm) sm.textContent = String(Math.round(km90 / 2));
-    const sxEl = $('geoScaleMax'); if (sxEl) sxEl.textContent = Math.round(km90) + ' KM';
+    const vp = $('geoViewport'), svg = $('geoMainSvg');
+    if (!vp || !svg) return;
+    vp.setAttribute('transform', `translate(${state.geoPanX} ${state.geoPanY}) scale(${state.geoZoom})`);
+    const matrix = svg.getScreenCTM();
+    if (!matrix || !matrix.a) return;
+    const bounds = svg.getBoundingClientRect();
+    const scale = matrix.a * state.geoZoom;
+    vp.style.setProperty('--geo-symbol-scale', String(1 / scale));
+    const zoom = $('geoZoomVal');
+    if (zoom) zoom.textContent = state.geoZoom.toFixed(2) + '×';
+    const parallelKm = 6371 * Math.cos(37.5 * Math.PI / 180) * (GEO_BOUNDS.maxLon - GEO_BOUNDS.minLon) * Math.PI / 180;
+    const km = parallelKm * 54 / (GEO_W * scale);
+    const scaleLabel = $('geoScaleMax');
+    if (scaleLabel) scaleLabel.textContent = Math.round(km) + ' KM';
 
     let hT = '', vT = '';
-    for (let lon = 124; lon <= 144; lon += 2) {
-      const sx = ((geoProj(37, lon).x * state.geoZoom + state.geoPanX) / GEO_W) * 100;
-      if (sx >= 2 && sx <= 98) hT += '<span class="telemetry text-[8.5px] text-[var(--ink-muted)] absolute top-1" style="left:' + sx.toFixed(1) + '%;transform:translateX(-50%);">' + lon + '°E</span>';
+    const longitudeStep = bounds.width < 550 ? 4 : 2;
+    for (let lon = 124; lon <= 144; lon += longitudeStep) {
+      const pos = new DOMPoint(geoProj(37, lon).x * state.geoZoom + state.geoPanX, 0).matrixTransform(matrix);
+      const x = pos.x - bounds.left;
+      if (x >= 16 && x <= bounds.width - 16) hT += `<span class="geo-ruler-x" style="left:${x}px">${lon}°E</span>`;
     }
-    for (let lat = 32; lat <= 44; lat += 2) {
-      const sy = ((geoProj(lat, 130).y * state.geoZoom + state.geoPanY) / GEO_H) * 100;
-      if (sy >= 3 && sy <= 97) vT += '<span class="telemetry text-[8.5px] text-[var(--ink-muted)] absolute left-0.5" style="top:' + sy.toFixed(1) + '%;transform:translateY(-50%);">' + lat + '°</span>';
+    for (let lat = 26; lat <= 44; lat += 2) {
+      if (bounds.height < 255 && lat % 4 !== 0) continue;
+      const pos = new DOMPoint(0, geoProj(lat, 130).y * state.geoZoom + state.geoPanY).matrixTransform(matrix);
+      const y = pos.y - bounds.top;
+      if (y >= 9 && y <= bounds.height - 9) vT += `<span class="geo-ruler-y" style="top:${y}px">${lat}°</span>`;
     }
-    ['geoRulerTop', 'geoRulerBottom'].forEach(function (id) { const el = $(id); if (el) el.innerHTML = hT; });
-    ['geoRulerLeft', 'geoRulerRight'].forEach(function (id) { const el = $(id); if (el) el.innerHTML = vT; });
+    for (const id of ['geoRulerTop', 'geoRulerBottom']) {
+      const ruler = $(id);
+      if (ruler) ruler.innerHTML = hT;
+    }
+    for (const id of ['geoRulerLeft', 'geoRulerRight']) {
+      const ruler = $(id);
+      if (ruler) ruler.innerHTML = vT;
+    }
+  }
+
+  let geoLandRequested = false;
+  function loadGeoLand() {
+    if (geoLandRequested) return;
+    geoLandRequested = true;
+    void import('../../data/geo/eastAsiaLand.json').then(({ default: land }) => {
+      $('geoCoastShape')?.setAttribute('d', land.path);
+      $('geoLandClipShape')?.setAttribute('d', land.path);
+    }).catch(() => { geoLandRequested = false; });
   }
 
   function renderGeoMap() {
-    const gGrat = $('gLayerGraticule'), gCoast = $('gLayerCoast'), gCont = $('gLayerContours');
+    loadGeoLand();
+    const gGrat = $('gLayerGraticule'), gCont = $('gLayerContours');
     const gCab = $('gLayerCables'), gRad = $('gLayerRadar'), gNod = $('gLayerNodes'), gLbl = $('gLayerLabels');
-    if (!gGrat || !gCoast || !gCont || !gCab || !gRad || !gNod || !gLbl) return;
+    if (!gGrat || !gCont || !gCab || !gRad || !gNod || !gLbl) return;
     clearNode(gGrat);
     if (state.geoLayers.graticule) {
       for (let lon = 124; lon <= 144; lon += 2) {
         const x = geoProj(45, lon).x;
         gGrat.appendChild(svgEl('line', { x1: x, y1: 0, x2: x, y2: GEO_H, stroke: 'var(--line-faint)', 'stroke-width': 0.9 }));
       }
-      for (let lat = 32; lat <= 44; lat += 2) {
+      for (let lat = 26; lat <= 44; lat += 2) {
         const y = geoProj(lat, 123).y;
         gGrat.appendChild(svgEl('line', { x1: 0, y1: y, x2: GEO_W, y2: y, stroke: 'var(--line-faint)', 'stroke-width': 0.9 }));
       }
     }
-
-    clearNode(gCoast);
-    GEO_COASTS.forEach(function (poly) {
-      const pts = poly.map(function (pt) { const p = geoProj(pt[1], pt[0]); return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
-      gCoast.appendChild(svgEl('polygon', { points: pts, fill: 'var(--map-land)', stroke: 'var(--line-hairline)', 'stroke-width': 1 }));
-    });
 
     clearNode(gCont);
     if (state.geoLayers.contours) {
@@ -813,7 +843,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
           cx: p.x.toFixed(1), cy: p.y.toFixed(1), rx: c.rx, ry: c.ry,
           transform: 'rotate(' + c.rot + ' ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')',
           fill: 'none', stroke: c.t === 'sea' ? 'var(--map-trench)' : 'var(--map-contour)',
-          'stroke-width': 0.9, 'stroke-dasharray': c.t === 'sea' ? '4 4' : '2 2'
+          'stroke-width': 0.85, 'vector-effect': 'non-scaling-stroke', 'stroke-dasharray': c.t === 'sea' ? '3 4' : null, 'clip-path': c.t === 'land' ? 'url(#geoLandClip)' : null
         }));
       });
     }
@@ -828,8 +858,8 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
         const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2 - Math.hypot(pb.x - pa.x, pb.y - pa.y) * 0.14;
         const d = 'M' + pa.x.toFixed(1) + ' ' + pa.y.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + pb.x.toFixed(1) + ' ' + pb.y.toFixed(1);
         const act = a.id === state.geoSelectedId || b.id === state.geoSelectedId;
-        gCab.appendChild(svgEl('path', { d: d, fill: 'none', stroke: act ? 'var(--signal-accent)' : 'var(--line-hairline)', 'stroke-width': act ? 1.1 : 0.8 }));
-        if (act) gCab.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--signal-accent)', 'stroke-width': 1.2, class: 'cable-pulse' }));
+        gCab.appendChild(svgEl('path', { d: d, fill: 'none', stroke: act ? 'var(--signal-accent)' : 'var(--map-contour)', 'stroke-width': act ? 1 : 0.8, 'vector-effect': 'non-scaling-stroke' }));
+        if (act) gCab.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--signal-accent)', 'stroke-width': 1.2, class: 'cable-pulse', 'vector-effect': 'non-scaling-stroke' }));
       });
     }
 
@@ -845,27 +875,31 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     }
 
     clearNode(gNod);
-    GEO_WAYPOINTS.forEach(function (w) {
-      const p = geoProj(w.lat, w.lon), isSel = w.id === state.geoSelectedId;
-      const g = svgEl('g', { 'data-geo-node': w.id, style: 'cursor:pointer;' });
-      g.appendChild(svgEl('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 13, fill: 'transparent' }));
-      g.appendChild(svgEl('rect', {
-        x: (p.x - 3.5).toFixed(1), y: (p.y - 3.5).toFixed(1), width: 7, height: 7,
-        fill: isSel ? 'var(--signal-accent)' : 'var(--bg-canvas)',
-        stroke: isSel ? 'var(--signal-accent)' : 'var(--ink-primary)', 'stroke-width': 1.2
-      }));
-      gNod.appendChild(g);
-    });
-
     clearNode(gLbl);
-    if (state.geoLayers.labels) {
-      GEO_WAYPOINTS.forEach(function (w) {
-        const p = geoProj(w.lat, w.lon);
-        gLbl.appendChild(svgEl('text', {
-          x: (p.x + 8).toFixed(1), y: (p.y + 3).toFixed(1), class: 'telemetry', 'font-size': 9,
-          fill: w.id === state.geoSelectedId ? 'var(--signal-accent)' : 'var(--ink-primary)'
+    for (const w of GEO_WAYPOINTS) {
+      const p = geoProj(w.lat, w.lon);
+      const active = w.id === state.geoSelectedId;
+      const placement = { transform: `translate(${p.x},${p.y})` };
+      const node = svgEl('g', { ...placement, 'data-geo-node': w.id });
+      const mark = svgEl('g', { class: 'geo-map-symbol' });
+      mark.appendChild(svgEl('circle', { r: 13, fill: 'transparent' }));
+      if (active) mark.appendChild(svgEl('path', { d: 'M-10-5v-5h5m10 0h5v5m0 10v5h-5m-10 0h-5v-5', fill: 'none', stroke: 'var(--signal-accent)' }));
+      mark.appendChild(svgEl('rect', {
+        x: -3, y: -3, width: 6, height: 6,
+        fill: active ? 'var(--signal-accent)' : 'var(--bg-canvas)',
+        stroke: active ? 'var(--signal-accent)' : 'var(--ink-secondary)',
+      }));
+      node.appendChild(mark);
+      gNod.appendChild(node);
+
+      if (state.geoLayers.labels) {
+        const label = svgEl('g', placement);
+        label.appendChild(svgEl('text', {
+          x: 12, y: 3.3, class: 'geo-map-symbol geo-point-label',
+          fill: active ? 'var(--signal-accent)' : 'var(--ink-primary)',
         }, w.id));
-      });
+        gLbl.appendChild(label);
+      }
     }
 
     renderGeoMeasure();
@@ -873,69 +907,114 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     updateGeoTransform();
   }
 
-  function renderGeoMeasure() {
-    const gM = $('gLayerMeasure'), svg = $('geoElevSvg'), pts = state.geoMeasurePts;
-    if (!gM || !svg) return;
-    clearNode(gM);
-    if (!pts.length) return;
+  function interpolateGeoArc(first: GeoPoint, last: GeoPoint, distance: number, fraction: number) {
+    const radians = Math.PI / 180;
+    const angle = distance / 6371;
+    if (angle < 1e-8) return first;
+    const a = Math.sin((1 - fraction) * angle) / Math.sin(angle);
+    const b = Math.sin(fraction * angle) / Math.sin(angle);
+    const firstLat = first.lat * radians, lastLat = last.lat * radians;
+    const firstLon = first.lon * radians, lastLon = last.lon * radians;
+    const x = a * Math.cos(firstLat) * Math.cos(firstLon) + b * Math.cos(lastLat) * Math.cos(lastLon);
+    const y = a * Math.cos(firstLat) * Math.sin(firstLon) + b * Math.cos(lastLat) * Math.sin(lastLon);
+    const z = a * Math.sin(firstLat) + b * Math.sin(lastLat);
+    return { lat: Math.atan2(z, Math.hypot(x, y)) / radians, lon: Math.atan2(y, x) / radians };
+  }
 
-    let totalKm = 0;
-    pts.forEach(function (pt, i) {
-      const p = geoProj(pt.lat, pt.lon);
-      gM.appendChild(svgEl('rect', { x: (p.x - 3).toFixed(1), y: (p.y - 3).toFixed(1), width: 6, height: 6, fill: 'var(--signal-accent)' }));
-      gM.appendChild(svgEl('text', { x: (p.x + 6).toFixed(1), y: (p.y - 6).toFixed(1), class: 'telemetry', 'font-size': 9, fill: 'var(--signal-accent)' }, pt.label || ('P' + (i + 1))));
-      if (i > 0) {
-        const prev = pts[i - 1], pp = geoProj(prev.lat, prev.lon);
-        totalKm += haversineKm(prev.lat, prev.lon, pt.lat, pt.lon);
-        gM.appendChild(svgEl('line', {
-          x1: pp.x.toFixed(1), y1: pp.y.toFixed(1), x2: p.x.toFixed(1), y2: p.y.toFixed(1),
-          stroke: 'var(--signal-accent)', 'stroke-width': 1.3, 'stroke-dasharray': '5 3'
-        }));
+  function renderGeoMeasure() {
+    const marks = $('gLayerMeasure'), svg = $('geoElevSvg');
+    if (!marks || !svg) return;
+    const pts = state.geoMeasurePts;
+    const samples: GeoSample[] = [];
+    let distance = 0;
+    clearNode(marks);
+    clearNode($('gLayerScrubDot'));
+    clearNode(svg);
+    state.geoProfileSamples = samples;
+    const route = $('geoProfileRoute');
+    if (route) route.textContent = pts.map((point, i) => point.label || `P${i + 1}`).join(' → ');
+
+    pts.forEach((point, i) => {
+      if (!i) return;
+      const previous = pts[i - 1];
+      const segmentKm = haversineKm(previous.lat, previous.lon, point.lat, point.lon);
+      if (segmentKm < 0.001) return;
+      const segments = 24;
+      for (let step = samples.length ? 1 : 0; step <= segments; step++) {
+        const f = step / segments;
+        const location = interpolateGeoArc(previous, point, segmentKm, f);
+        samples.push({ ...location, km: distance + segmentKm * f, alt: sampleAlt(location.lat, location.lon) });
       }
+      distance += segmentKm;
+    });
+    if (samples.length) {
+      const points = samples.map(({ lat, lon }) => {
+        const { x, y } = geoProj(lat, lon);
+        return `${x.toFixed(2)},${y.toFixed(2)}`;
+      }).join(' ');
+      marks.appendChild(svgEl('polyline', { points, class: 'geo-transect' }));
+    }
+    pts.forEach((point, i) => {
+      const { x, y } = geoProj(point.lat, point.lon);
+      const g = svgEl('g', { transform: `translate(${x},${y})` });
+      if (!point.label || !state.geoLayers.labels) {
+        g.appendChild(svgEl('rect', { x: -3, y: -3, width: 6, height: 6, class: 'geo-map-symbol', fill: 'var(--signal-accent)' }));
+        g.appendChild(svgEl('text', { x: 8, y: -6, class: 'geo-map-symbol geo-point-label', fill: 'var(--signal-accent)' }, point.label || `P${i + 1}`));
+      }
+      marks.appendChild(g);
     });
 
-    if (pts.length >= 2) {
-      const a = pts[0], b = pts[pts.length - 1];
-      const rtt = ((2 * totalKm) / 204.218).toFixed(1); // c / 1.468 ≈ 204.218 km/ms
-      const fltM = Math.round((totalKm / 840) * 60);
-      const pr = $('geoProfileRoute'); if (pr) pr.textContent = pts.map(function (p, i) { return p.label || ('P' + (i + 1)); }).join(' → ');
-      const sd = $('geoStatDist'); if (sd) sd.textContent = totalKm.toFixed(1) + ' KM (' + (totalKm * 0.539957).toFixed(1) + ' NM)';
-      const sb = $('geoStatBear'); if (sb) sb.textContent = 'BRG: ' + bearingInfo(a.lat, a.lon, b.lat, b.lon);
-      const sr = $('geoStatRtt'); if (sr) sr.textContent = 'FIBER RTT (n=1.468): ' + rtt + ' MS';
-      const sf = $('geoStatFlt'); if (sf) sf.textContent = 'FLT: ' + Math.floor(fltM / 60) + 'H ' + String(fltM % 60).padStart(2, '0') + 'M';
-
-      const samples = [];
-      let maxA = 200, minA = -200, accKm = 0;
-      const segs = pts.length - 1, perSeg = Math.max(8, Math.floor(80 / segs));
-      for (let s = 0; s < segs; s++) {
-        const p0 = pts[s], p1 = pts[s + 1], segKm = haversineKm(p0.lat, p0.lon, p1.lat, p1.lon);
-        for (let i = 0; i <= perSeg; i++) {
-          if (s > 0 && i === 0) continue;
-          const f = i / perSeg, lat = p0.lat + (p1.lat - p0.lat) * f, lon = p0.lon + (p1.lon - p0.lon) * f, alt = sampleAlt(lat, lon);
-          if (alt > maxA) maxA = alt;
-          if (alt < minA) minA = alt;
-          samples.push({ lat: lat, lon: lon, alt: alt, km: accKm + segKm * f });
-        }
-        accKm += segKm;
-      }
-      state.geoProfileSamples = samples;
-      const padL = 48, padR = 16, padT = 16, padB = 18, w = 1000 - padL - padR, hBox = 120 - padT - padB;
-      const range = Math.max(500, maxA - minA), yFor = function (alt: number) { return padT + ((maxA - alt) / range) * hBox; }, seaY = yFor(0);
-      let pathD = '';
-      samples.forEach(function (smp, i) {
-        pathD += (i === 0 ? 'M' : 'L') + (padL + (i / Math.max(1, samples.length - 1)) * w).toFixed(1) + ' ' + yFor(smp.alt).toFixed(1);
-      });
-
-      clearNode(svg);
-      svg.appendChild(svgEl('line', { x1: padL, y1: seaY.toFixed(1), x2: padL + w, y2: seaY.toFixed(1), stroke: 'var(--signal-accent)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
-      svg.appendChild(svgEl('text', { x: padL - 6, y: (seaY + 3).toFixed(1), 'text-anchor': 'end', class: 'telemetry', 'font-size': 8.5, fill: 'var(--signal-accent)' }, '0M'));
-      svg.appendChild(svgEl('path', { d: pathD + ' L' + (padL + w) + ' ' + seaY.toFixed(1) + ' L' + padL + ' ' + seaY.toFixed(1) + ' Z', fill: 'var(--signal-soft)' }));
-      svg.appendChild(svgEl('path', { d: pathD, fill: 'none', stroke: 'var(--ink-primary)', 'stroke-width': 1.2 }));
-      const scrubG = svgEl('g', { id: 'elevScrubG', style: 'display:none;' });
-      scrubG.appendChild(svgEl('line', { id: 'elevScrubL', x1: 0, y1: padT, x2: 0, y2: padT + hBox, stroke: 'var(--signal-accent)', 'stroke-width': 1 }));
-      scrubG.appendChild(svgEl('text', { id: 'elevScrubT', x: 0, y: 12, class: 'telemetry', 'font-size': 9.5, fill: 'var(--signal-accent)' }));
-      svg.appendChild(scrubG);
+    const empty = $('geoProfileEmpty');
+    const set = (id: string, value = '—') => {
+      const el = $(id);
+      if (el) el.textContent = value;
+    };
+    if (distance <= 0) {
+      if (empty) empty.hidden = false;
+      for (const id of ['geoStatDist', 'geoStatBear', 'geoStatRtt', 'geoStatFlt']) set(id);
+      set('geoStatNm', '');
+      return;
     }
+    if (empty) empty.hidden = true;
+
+    const start = pts[0], end = pts.at(-1)!;
+    const flightMinutes = Math.round(distance / 840 * 60);
+    set('geoStatDist', distance.toFixed(1) + ' KM');
+    set('geoStatNm', (distance / 1.852).toFixed(1) + ' NM');
+    set('geoStatBear', bearingInfo(start.lat, start.lon, end.lat, end.lon));
+    set('geoStatRtt', (2 * distance / 204.218).toFixed(1) + ' MS');
+    set('geoStatFlt', Math.floor(flightMinutes / 60) + 'H ' + String(flightMinutes % 60).padStart(2, '0') + 'M');
+
+    const { left, right, top, bottom, height } = GEO_PROFILE;
+    const width = Math.max(240, Math.round(svg.getBoundingClientRect().width));
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    const plotWidth = width - left - right, plotHeight = height - top - bottom;
+    const max = Math.max(100, ...samples.map((sample) => sample.alt));
+    const min = Math.min(-100, ...samples.map((sample) => sample.alt));
+    const tick = Math.max(250, Math.ceil((max - min) / 2500) * 500);
+    const upper = Math.ceil(max / tick) * tick;
+    const lower = Math.floor(min / tick) * tick;
+    const xFor = (km: number) => left + km / distance * plotWidth;
+    const yFor = (alt: number) => top + (upper - alt) / (upper - lower) * plotHeight;
+    const datumY = yFor(0);
+    for (let level = lower; level <= upper; level += tick) {
+      const y = yFor(level);
+      svg.appendChild(svgEl('line', { x1: left, y1: y, x2: left + plotWidth, y2: y, class: level === 0 ? 'geo-profile-datum' : 'geo-profile-grid' }));
+      svg.appendChild(svgEl('text', { x: left - 6, y: y + 3, 'text-anchor': 'end', class: 'geo-plot-label' }, `${level} m`));
+    }
+    const divisions = width < 445 ? 2 : 4;
+    for (let index = 0; index <= divisions; index++) {
+      const km = distance * index / divisions, x = xFor(km);
+      svg.appendChild(svgEl('line', { x1: x, y1: top, x2: x, y2: top + plotHeight, class: 'geo-profile-grid' }));
+      svg.appendChild(svgEl('text', { x, y: height - 6, 'text-anchor': index === divisions ? 'end' : 'middle', class: 'geo-plot-label' }, `${km.toFixed(0)} km`));
+    }
+    const path = samples.map((sample, i) => `${i ? 'L' : 'M'}${xFor(sample.km).toFixed(2)},${yFor(sample.alt).toFixed(2)}`).join('');
+    svg.appendChild(svgEl('path', { d: path + `L${xFor(distance)},${datumY}L${left},${datumY}Z`, fill: 'var(--bg-surface)' }));
+    svg.appendChild(svgEl('path', { d: path, class: 'geo-profile-trace' }));
+    const scrub = svgEl('g', { id: 'elevScrubG', visibility: 'hidden' });
+    scrub.appendChild(svgEl('line', { id: 'elevScrubL', x1: 0, y1: top, x2: 0, y2: top + plotHeight, class: 'geo-profile-scrub' }));
+    scrub.appendChild(svgEl('text', { id: 'elevScrubT', x: left, y: 9, class: 'geo-plot-label' }));
+    svg.appendChild(scrub);
   }
 
   function renderGeoInspector() {
@@ -950,9 +1029,12 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     setT('geoInspNote', w.note[state.lang]);
     const ql = $('geoQuickList');
     if (ql) {
-      ql.innerHTML = GEO_WAYPOINTS.map(function (n) {
-        return '<button type="button" class="wire-btn py-1 px-1.5 telemetry text-[10px]' + (n.id === w.id ? ' is-signal' : '') + '" data-qnode="' + n.id + '">' + n.id + '</button>';
+      const focused = ql.contains(document.activeElement) ? document.activeElement?.getAttribute('data-qnode') : null;
+      ql.innerHTML = GEO_WAYPOINTS.map((waypoint) => {
+        const selected = waypoint.id === w.id;
+        return `<button type="button" class="geo-waypoint telemetry" data-qnode="${waypoint.id}" aria-pressed="${selected}"><span lang="en">${waypoint.id}</span><span class="geo-waypoint-name">${esc(waypoint.name[state.lang])}</span></button>`;
       }).join('');
+      if (focused) ql.querySelector<HTMLElement>(`[data-qnode="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     }
   }
 
@@ -1678,12 +1760,14 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       const k = b.getAttribute('data-glayer') as keyof typeof state.geoLayers;
       state.geoLayers[k] = !state.geoLayers[k];
       b.classList.toggle('is-active', state.geoLayers[k]);
+      b.setAttribute('aria-pressed', String(state.geoLayers[k]));
       b.textContent = checkedLabel(state.geoLayers[k], k.toUpperCase());
       playFoley('detent'); renderGeoMap();
     });
     on('geoMeasureBtn', 'click', function () {
       state.geoMeasureOn = !state.geoMeasureOn;
       this.classList.toggle('is-signal', state.geoMeasureOn);
+      this.setAttribute('aria-pressed', String(state.geoMeasureOn));
       renderControlCopy('geoMeasureBtn');
       const st = $('geoStage'); if (st) st.classList.toggle('is-measuring', state.geoMeasureOn);
       if (state.geoMeasureOn) { state.geoMeasurePts = []; renderGeoMeasure(); }
@@ -1707,7 +1791,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     on('geoMeasFromHereBtn', 'click', function () {
       const w = GEO_WAYPOINTS.find(function (x) { return x.id === state.geoSelectedId; }) || GEO_WAYPOINTS[0];
       state.geoMeasureOn = true;
-      const mb = $('geoMeasureBtn'); mb?.classList.add('is-signal');
+      const mb = $('geoMeasureBtn');
+      mb?.classList.add('is-signal');
+      mb?.setAttribute('aria-pressed', 'true');
       renderControlCopy('geoMeasureBtn');
       const st = $('geoStage'); if (st) st.classList.add('is-measuring');
       state.geoMeasurePts = [{ lat: w.lat, lon: w.lon, label: w.id }];
@@ -1724,48 +1810,54 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     const geoStage = $('geoStage'), geoSvg = $('geoMainSvg');
     let gDrag = false, gSX = 0, gSY = 0, gPX = 0, gPY = 0, gMoved = 0;
     function clientToGeo(cx: number, cy: number) {
-      const r = geoSvg?.getBoundingClientRect() ?? new DOMRect();
-      const sx = ((cx - r.left) / Math.max(1, r.width)) * GEO_W;
-      const sy = ((cy - r.top) / Math.max(1, r.height)) * GEO_H;
-      return { sx: sx, sy: sy, x: (sx - state.geoPanX) / state.geoZoom, y: (sy - state.geoPanY) / state.geoZoom };
+      const point = geoSvg && svgPointer(geoSvg, cx, cy);
+      if (!point) return null;
+      return {
+        sx: point.x, sy: point.y,
+        x: (point.x - state.geoPanX) / state.geoZoom,
+        y: (point.y - state.geoPanY) / state.geoZoom,
+      };
     }
     if (geoStage && geoSvg) {
-      geoStage.addEventListener('pointerdown', function (e) {
-        if (closestTarget(e, '.geo-hud')) return;
-        gDrag = true; gMoved = 0; gSX = e.clientX; gSY = e.clientY; gPX = state.geoPanX; gPY = state.geoPanY;
+      geoStage.addEventListener('pointerdown', function (event) {
+        if (event.button !== 0) return;
+        gDrag = true; gMoved = 0; gSX = event.clientX; gSY = event.clientY; gPX = state.geoPanX; gPY = state.geoPanY;
       });
-      geoStage.addEventListener('pointermove', function (e) {
-        const c = clientToGeo(e.clientX, e.clientY), ll = geoUnproj(c.x, c.y), alt = sampleAlt(ll.lat, ll.lon);
-        const hc = $('geoHoverCoord');
-        if (hc) hc.textContent = 'LAT ' + ll.lat.toFixed(3) + '°N // LON ' + ll.lon.toFixed(3) + '°E // ALT ' + (alt >= 0 ? '+' : '') + alt + 'M';
-        const gx = $('gLayerCrosshair');
-        if (gx) {
-          clearNode(gx);
-          gx.appendChild(svgEl('line', { x1: 0, y1: c.sy.toFixed(1), x2: GEO_W, y2: c.sy.toFixed(1), stroke: 'var(--signal-accent)', 'stroke-width': 0.7, opacity: 0.4 }));
-          gx.appendChild(svgEl('line', { x1: c.sx.toFixed(1), y1: 0, x2: c.sx.toFixed(1), y2: GEO_H, stroke: 'var(--signal-accent)', 'stroke-width': 0.7, opacity: 0.4 }));
-        }
+      geoStage.addEventListener('pointermove', function (event) {
+        const cursor = clientToGeo(event.clientX, event.clientY);
+        if (!cursor) return;
+        const { lat, lon } = geoUnproj(cursor.x, cursor.y);
+        const readout = $('geoHoverCoord');
+        if (readout) readout.textContent = `LAT ${lat.toFixed(3)}°N // LON ${lon.toFixed(3)}°E`;
+        const altitude = $('geoHoverAltitude'), estimate = sampleAlt(lat, lon);
+        if (altitude) altitude.textContent = `EST. ${estimate >= 0 ? '+' : ''}${estimate} M`;
+        $('gLayerCrosshair')?.setAttribute('visibility', 'visible');
+        $('geoCrossHorizontal')?.setAttribute('d', `M0 ${cursor.sy}H${GEO_W}`);
+        $('geoCrossVertical')?.setAttribute('d', `M${cursor.sx} 0V${GEO_H}`);
       });
-      geoStage.addEventListener('pointerleave', function () { clearNode($('gLayerCrosshair')); });
-      geoStage.addEventListener('wheel', function (e) {
-        e.preventDefault();
-        const c = clientToGeo(e.clientX, e.clientY);
-        zoomGeo(e.deltaY < 0 ? 1.15 : 0.87, c.sx, c.sy);
+      geoStage.addEventListener('pointerleave', () => $('gLayerCrosshair')?.setAttribute('visibility', 'hidden'));
+      geoStage.addEventListener('wheel', function (event) {
+        event.preventDefault();
+        const cursor = clientToGeo(event.clientX, event.clientY);
+        if (cursor) zoomGeo(event.deltaY < 0 ? 1.15 : 0.87, cursor.sx, cursor.sy);
       }, { passive: false });
     }
-    listenWindow('pointermove', function (e) {
+    listenWindow('pointercancel', () => { gDrag = false; });
+    listenWindow('pointermove', function (event) {
       if (!gDrag || !geoSvg) return;
-      const r = geoSvg?.getBoundingClientRect() ?? new DOMRect();
-      gMoved = Math.hypot(e.clientX - gSX, e.clientY - gSY);
+      const matrix = geoSvg.getScreenCTM();
+      if (!matrix) return;
+      gMoved = Math.hypot(event.clientX - gSX, event.clientY - gSY);
       if (gMoved > 4) {
-        state.geoPanX = gPX + ((e.clientX - gSX) / Math.max(1, r.width)) * GEO_W;
-        state.geoPanY = gPY + ((e.clientY - gSY) / Math.max(1, r.height)) * GEO_H;
+        state.geoPanX = gPX + (event.clientX - gSX) / matrix.a;
+        state.geoPanY = gPY + (event.clientY - gSY) / matrix.d;
         updateGeoTransform();
       }
     });
     listenWindow('pointerup', function (e) {
       if (!gDrag) return;
       gDrag = false;
-      if (gMoved < 6 && geoSvg) {
+      if (gMoved <= 4 && geoStage?.contains(e.target as Node) && geoSvg) {
         const nodeEl = closestTarget(e, '[data-geo-node]');
         if (state.geoMeasureOn) {
           let pt;
@@ -1773,7 +1865,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
             const w = GEO_WAYPOINTS.find(function (x) { return x.id === nodeEl.getAttribute('data-geo-node'); });
             if (w) pt = { lat: w.lat, lon: w.lon, label: w.id };
           } else {
-            const c = clientToGeo(e.clientX, e.clientY), ll = geoUnproj(c.x, c.y);
+            const c = clientToGeo(e.clientX, e.clientY);
+            if (!c) return;
+            const ll = geoUnproj(c.x, c.y);
             pt = { lat: ll.lat, lon: ll.lon, label: '' };
           }
           if (pt) {
@@ -1790,29 +1884,38 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       }
     });
 
-    on('geoElevSvg', 'mousemove', function (e) {
-      if (!state.geoProfileSamples.length) return;
-      const r = this.getBoundingClientRect();
-      const t = Math.max(0, Math.min(1, (((e.clientX - r.left) / Math.max(1, r.width)) * 1000 - 48) / 936));
-      const s = state.geoProfileSamples[Math.round(t * (state.geoProfileSamples.length - 1))];
-      if (!s) return;
-      const sg = $('elevScrubG');
-      if (sg) {
-        sg.style.display = 'block';
-        const sx = 48 + t * 936;
-        const sl = $('elevScrubL'); if (sl) { sl.setAttribute('x1', String(sx)); sl.setAttribute('x2', String(sx)); }
-        const st = $('elevScrubT'); if (st) { st.setAttribute('x', String(Math.min(840, sx + 6))); st.textContent = s.km.toFixed(0) + 'KM // ' + (s.alt >= 0 ? '+' : '') + s.alt + 'M'; }
+    on('geoElevSvg', 'pointermove', function (event) {
+      const samples = state.geoProfileSamples;
+      const last = samples.at(-1);
+      const cursor = svgPointer(this, event.clientX, event.clientY);
+      if (!last || !cursor) return;
+      const { left, right } = GEO_PROFILE;
+      const plotWidth = this.viewBox.baseVal.width - left - right;
+      const target = Math.max(0, Math.min(1, (cursor.x - left) / plotWidth)) * last.km;
+      const sample = samples.reduce((closest, candidate) => (
+        Math.abs(candidate.km - target) < Math.abs(closest.km - target) ? candidate : closest
+      ));
+      const x = left + sample.km / last.km * plotWidth;
+      const line = $('elevScrubL');
+      line?.setAttribute('x1', String(x));
+      line?.setAttribute('x2', String(x));
+      const label = $('elevScrubT');
+      if (label) {
+        label.setAttribute('x', String(Math.min(x + 6, left + plotWidth - 94)));
+        label.textContent = `${sample.km.toFixed(1)} km · ${sample.alt} m`;
       }
-      const mp = geoProj(s.lat, s.lon);
-      const sd = $('gLayerScrubDot');
-      if (sd) {
-        clearNode(sd);
-        sd.appendChild(svgEl('circle', { cx: mp.x.toFixed(1), cy: mp.y.toFixed(1), r: 6, fill: 'none', stroke: 'var(--signal-accent)', 'stroke-width': 1.2 }));
-        sd.appendChild(svgEl('rect', { x: (mp.x - 2).toFixed(1), y: (mp.y - 2).toFixed(1), width: 4, height: 4, fill: 'var(--signal-accent)' }));
+      $('elevScrubG')?.setAttribute('visibility', 'visible');
+      const point = geoProj(sample.lat, sample.lon);
+      const mark = $('gLayerScrubDot');
+      if (mark) {
+        clearNode(mark);
+        const node = svgEl('g', { transform: `translate(${point.x},${point.y})` });
+        node.appendChild(svgEl('circle', { r: 5, class: 'geo-map-symbol', fill: 'var(--bg-canvas)', stroke: 'var(--signal-accent)', 'stroke-width': 1.5 }));
+        mark.appendChild(node);
       }
     });
-    on('geoElevSvg', 'mouseleave', function () {
-      const sg = $('elevScrubG'); if (sg) sg.style.display = 'none';
+    on('geoElevSvg', 'pointerleave', function () {
+      $('elevScrubG')?.setAttribute('visibility', 'hidden');
       clearNode($('gLayerScrubDot'));
     });
 
@@ -2301,6 +2404,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
 
     listenWindow('resize', function () {
       if (state.ws === 'index') resizeHeroWave();
+      if (state.ws === 'geomap') { updateGeoTransform(); renderGeoMeasure(); }
       if (state.ws === 'labsig') resizeLabScope();
       if (state.ws === 'uikit') updateSplitReadout();
     });

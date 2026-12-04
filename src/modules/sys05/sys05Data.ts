@@ -61,25 +61,10 @@ export const PROJECTS = [
     metrics: [['RATIO', '16:9 SVG'], ['FFT', '512 Bins'], ['OUTPUT', 'Vector']] }
 ];
 
-export const GEO_BOUNDS = { minLon: 123, maxLon: 146, minLat: 30, maxLat: 45 };
+export const GEO_BOUNDS = { minLon: 123, maxLon: 146, minLat: 25.5, maxLat: 46 };
 export const GEO_W = 960;
 export const GEO_H = 600;
-export const GEO_COASTS = [
-  // Korean Peninsula
-  [[124.3,39.9],[125.6,39.6],[125.1,38.7],[126.1,37.8],[126.6,37.4],[126.2,36.7],[126.5,35.8],[126.1,34.8],[126.8,34.3],[127.8,34.7],[128.8,35.0],[129.3,35.4],[129.5,36.1],[129.4,37.1],[128.9,38.0],[127.8,39.2],[127.4,39.8],[128.8,40.4],[129.8,41.6],[130.6,42.3],[129.5,42.8],[127.0,41.8],[124.3,39.9]],
-  // Jeju, Geoje, Ulleungdo, Dokdo
-  [[126.16,33.30],[126.52,33.56],[126.95,33.50],[126.88,33.24],[126.42,33.20],[126.16,33.30]],
-  [[128.55,34.80],[128.72,34.92],[128.74,34.78],[128.55,34.80]],
-  [[130.82,37.50],[130.92,37.54],[130.94,37.46],[130.82,37.50]],
-  [[131.84,37.24],[131.90,37.26],[131.88,37.22],[131.84,37.24]],
-  // Tsushima
-  [[129.22,34.68],[129.42,34.62],[129.36,34.18],[129.18,34.24],[129.22,34.68]],
-  // Kyushu, Shikoku, Honshu, Hokkaido
-  [[129.6,33.4],[130.8,33.9],[131.8,33.2],[131.6,31.9],[130.7,31.0],[130.1,31.4],[129.8,32.5],[129.6,33.4]],
-  [[132.1,33.3],[133.5,34.3],[134.7,34.1],[134.2,33.2],[133.0,32.7],[132.1,33.3]],
-  [[130.9,34.0],[132.3,34.9],[134.1,35.6],[135.7,35.6],[136.8,37.2],[137.3,36.8],[138.8,37.9],[139.9,39.7],[140.4,41.2],[141.5,41.3],[142.0,39.7],[141.3,38.2],[140.9,36.6],[140.8,35.6],[139.8,35.5],[139.1,35.1],[138.2,34.6],[136.9,34.5],[135.8,33.5],[135.1,34.3],[133.9,34.4],[132.3,34.1],[130.9,34.0]],
-  [[139.9,41.5],[140.8,41.8],[141.3,42.6],[141.6,44.2],[141.9,45.2],[143.6,44.2],[145.5,43.3],[144.4,42.9],[143.2,41.9],[141.4,42.5],[140.7,41.7],[139.9,41.5]]
-];
+export const GEO_MAP_SOURCE = "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/";
 export const GEO_CONTOURS = [
   { t: 'land', lon: 128.4, lat: 37.5, rx: 18, ry: 54, rot: -14 },
   { t: 'land', lon: 128.4, lat: 37.5, rx: 10, ry: 30, rot: -14 },
@@ -96,7 +81,7 @@ export const GEO_WAYPOINTS = [
   { id: 'OSA', name: { ko: '오사카', ja: '大阪', en: 'OSAKA' }, sector: '53S MU', status: 'RELAY', lat: 34.6937, lon: 135.5023, elev: 12, note: { ko: '간사이 광역 백본 노드 및 시마 육양국 연계 지점.', ja: '関西広域バックボーンおよび志摩陸揚げ連携拠点。', en: 'Kansai regional backbone & Shima cable relay.' } },
   { id: 'TYO', name: { ko: '도쿄', ja: '東京', en: 'TOKYO' }, sector: '54S UE', status: 'EAST_HUB', lat: 35.6762, lon: 139.6503, elev: 40, note: { ko: '동방 핵심 허브. 서울–도쿄 대권 거리 1,154km.', ja: '東方ハブ。ソウル–東京大圏距離1,154km。', en: 'Eastern hub. 1,154 km great-circle arc from Seoul.' } },
   { id: 'SPK', name: { ko: '삿포로', ja: '札幌', en: 'SAPPORO' }, sector: '54T WN', status: 'NORTH', lat: 43.0618, lon: 141.3545, elev: 26, note: { ko: '홋카이도 북방 관측 노드 및 고위도 투영 검증점.', ja: '北海道北方観測ノードおよび高緯度投影検証点。', en: 'Northern Hokkaido node & high-latitude projection check.' } },
-  { id: 'OKA', name: { ko: '오키나와', ja: '沖縄', en: 'OKINAWA' }, sector: '52R CQ', status: 'SOUTH_INSET', lat: 30.55, lon: 127.68, elev: 12, note: { ko: '남방 26.2°N 오키나와 해저 분기점 인셋 지표.', ja: '南方26.2°N沖縄海底分岐点インセット指標。', en: 'Southern 26.2°N Okinawa subsea branching inset indicator.' } }
+  { id: 'OKA', name: { ko: '오키나와', ja: '沖縄', en: 'OKINAWA' }, sector: '52R CQ', status: 'SOUTH_HUB', lat: 26.2, lon: 127.68, elev: 12, note: { ko: '북위 26.2°의 오키나와 측선 기준점.', ja: '北緯26.2°の沖縄測線基準点。', en: 'Okinawa transect reference at 26.2°N.' } }
 ];
 export const GEO_CABLES = [['ICN','PUS'],['PUS','FUK'],['FUK','OSA'],['OSA','TYO'],['PUS','OSA'],['ICN','CJU'],['TYO','SPK'],['CJU','OKA']];
 

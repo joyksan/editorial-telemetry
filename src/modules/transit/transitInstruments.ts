@@ -11,7 +11,8 @@ interface Camera { x: number; y: number; w: number; h: number }
 
 export function startTransitInstruments(root: HTMLDivElement) {
   const runtime = createInstrumentRuntime(root);
-  const { element, all, animate } = runtime;
+  const { element, all, animate, listenWindow } = runtime;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const { getActiveTrains, sampleLineAtKm } = createRailSimulation();
 
   /* =======================================================================
@@ -152,7 +153,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
         gTerrain.appendChild(svgEl("path", {
           d: c.d, fill: "none",
           stroke: c.isIndex ? "var(--transit-rule-strong)" : "var(--line-faint)",
-          "stroke-width": c.isIndex ? "1.0" : "0.65"
+          "stroke-width": c.isIndex ? "1.05" : "0.7"
         }));
         c.labels.forEach((pt) => {
           const g = svgEl("g", { transform: `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})` });
@@ -166,7 +167,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
       // Hayakawa River
       const riverD = "M 385,155 C 445,222 505,294 568,348 C 626,396 670,446 742,468 C 808,490 878,512 960,528";
-      gBase.appendChild(svgEl("path", { d: riverD, fill: "none", stroke: "var(--line-hairline)", "stroke-width": "5", opacity: "0.45" }));
+      gBase.appendChild(svgEl("path", { d: riverD, fill: "none", stroke: "var(--bg-surface)", "stroke-width": "7" }));
       gBase.appendChild(svgEl("path", { d: riverD, fill: "none", stroke: "var(--transit-rule-strong)", "stroke-width": "0.9", "stroke-dasharray": "6 3" }));
 
       // 3 Z-Switchback overrun spurs
@@ -217,6 +218,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       let seaD = `M 0,540 L 0,${enodenShoreY(0).toFixed(1)}`;
       for (let x = 16; x <= 960; x += 16) seaD += ` L ${x},${enodenShoreY(x).toFixed(1)}`;
       seaD += " L 960,540 Z";
+      gBase.appendChild(svgEl("path", { d: seaD, fill: "var(--bg-surface)" }));
       gBase.appendChild(svgEl("path", { d: seaD, fill: "url(#patWaterHatch)" }));
 
       // Bathymetry (-5m..-45m) & Land contours (+10m..+60m)
@@ -268,6 +270,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
     if (lineId === "yurikamome") {
       // Tokyo Bay Water Hatch & Fairway
+      gBase.appendChild(svgEl("rect", { x: 0, y: 0, width: 960, height: 540, fill: "var(--bg-surface)" }));
       gBase.appendChild(svgEl("rect", { x: 0, y: 0, width: 960, height: 540, fill: "url(#patWaterHatch)" }));
       gBase.appendChild(svgEl("line", { x1: 315, y1: 0, x2: 372, y2: 540, stroke: "var(--transit-rule-strong)", "stroke-width": "0.9", "stroke-dasharray": "6 4" }));
 
@@ -308,7 +311,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
         const tx = bx1 + bdx * f, ty = by1 + bdy * f;
         gZones.appendChild(svgEl("line", { x1: tx - bnx * 9, y1: ty - bny * 9, x2: tx + bnx * 9, y2: ty + bny * 9, stroke: "var(--ink-primary)", "stroke-width": "1.5" }));
       });
-      gZones.appendChild(svgEl("circle", { cx: 154, cy: 356, r: 38, fill: "none", stroke: "var(--signal-accent)", "stroke-width": "0.75", "stroke-dasharray": "2 2", opacity: "0.55" }));
+      gZones.appendChild(svgEl("circle", { cx: 154, cy: 356, r: 38, fill: "none", stroke: "var(--transit-rule-strong)", "stroke-width": "0.75", "stroke-dasharray": "2 2" }));
       gZones.appendChild(svgEl("line", { x1: 122, y1: 378, x2: 74, y2: 432, stroke: "var(--ink-secondary)", "stroke-width": "0.8" }));
       gZones.appendChild(svgEl("rect", { x: 24, y: 432, width: 156, height: 24, fill: "var(--bg-canvas)", stroke: "var(--line-hairline)", "stroke-width": "0.85" }));
       const c1 = svgEl("text", { x: 30, y: 443, "font-family": "var(--font-mono)", "font-size": "8", "font-weight": "500", fill: "var(--ink-primary)" });
@@ -323,6 +326,20 @@ export function startTransitInstruments(root: HTMLDivElement) {
     applyLayerVisibility();
   }
 
+  const overviewStations: Record<RouteId, readonly string[]> = {
+    hakone: ["OH51", "OH53", "OH57"],
+    enoden: ["EN01", "EN06", "EN07", "EN15"],
+    yurikamome: ["U01", "U05", "U06", "U16"],
+  };
+
+  function mapLabelScale() {
+    const zoom = 960 / state.cam.w;
+    const normal = Math.pow(1 / zoom, 0.72);
+    if (mapSvg.clientWidth >= 640) return normal;
+    const pixelsPerUnit = Math.min(mapSvg.clientWidth / state.cam.w, mapSvg.clientHeight / state.cam.h);
+    return pixelsPerUnit > 0 ? Math.min(2.8, Math.max(normal, 0.83 / pixelsPerUnit)) : normal;
+  }
+
   function renderStationsAndLabels() {
     const gSt = element<SVGElement>("layerStations");
     const gLbl = element<SVGElement>("layerLabels");
@@ -331,14 +348,15 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
     const line = LINES[state.activeLine];
     const zoom = 960 / state.cam.w;
-    const invScale = Math.pow(1 / zoom, 0.72);
+    const invScale = mapLabelScale();
+    const narrow = mapSvg.clientWidth < 640;
 
     line.stations.forEach((st) => {
       const isSel = state.selectedStationId === st.id;
       const sz = st.signalOnly ? 5.5 : (st.pass ? 7.5 : 6.5);
 
       const stG = svgEl("g", {
-        class: "svg-station",
+        class: "svg-station", "data-transit-station": st.id,
         transform: `translate(${st.x},${st.y}) scale(${invScale.toFixed(3)})`
       });
       stG.appendChild(svgEl("rect", {
@@ -351,21 +369,17 @@ export function startTransitInstruments(root: HTMLDivElement) {
       if (st.pass && !isSel) {
         stG.appendChild(svgEl("rect", { x: -1.5, y: -1.5, width: 3, height: 3, fill: "var(--bg-canvas)" }));
       }
-      stG.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (state.panDragged) return;
-        selectStation(state.selectedStationId === st.id ? null : st.id);
-      });
       gSt.appendChild(stG);
+      if (narrow && zoom < 1.9 && !isSel && !overviewStations[state.activeLine].includes(st.id)) return;
 
       const lbG = svgEl("g", {
-        class: "svg-station",
+        class: "svg-station", "data-transit-station": st.id,
         transform: `translate(${st.x},${st.y}) scale(${invScale.toFixed(3)})`
       });
       const t = svgEl("text", {
         x: st.lx, y: st.ly, "text-anchor": st.anchor,
-        "font-family": "var(--font-sans)",
-        "font-size": st.signalOnly ? "8.8" : "10",
+        "font-family": "var(--font-sans)", class: "transit-station-label",
+        "font-size": st.signalOnly ? "9" : "11",
         "font-weight": isSel ? "600" : (st.signalOnly ? "400" : "500"),
         fill: isSel ? "var(--signal-accent)" : (st.signalOnly ? "var(--ink-secondary)" : "var(--ink-primary)")
       });
@@ -379,12 +393,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
         fill: isSel ? "var(--signal-accent)" : "var(--ink-muted)"
       });
       sub.textContent = `${st.id} · ${st.alt}M`;
-      lbG.appendChild(sub);
-      lbG.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (state.panDragged) return;
-        selectStation(state.selectedStationId === st.id ? null : st.id);
-      });
+      if (!narrow || isSel || zoom >= 1.9) lbG.appendChild(sub);
       gLbl.appendChild(lbG);
     });
   }
@@ -392,6 +401,37 @@ export function startTransitInstruments(root: HTMLDivElement) {
   /* =======================================================================
      09. LIVE MAP TRAINS, ELEVATION PROFILE, DIAGRAM & TIMETABLE RENDERERS
      ======================================================================= */
+  let guidewayLengths: number[] | undefined;
+
+  function renderTrackedPath(group: SVGElement, train: Train) {
+    const start = Math.min(train.km, train.nextStation.km);
+    const end = Math.max(train.km, train.nextStation.km);
+    if (end - start < 0.001) return;
+    const stroke = { fill: "none", stroke: "var(--signal-accent)", "stroke-width": "2.2", "pointer-events": "none" };
+    if (state.activeLine === "yurikamome") {
+      guidewayLengths ??= YURI_SEGMENTS.map(({ d }) => svgEl("path", { d }).getTotalLength());
+      for (const [index, segment] of YURI_SEGMENTS.entries()) {
+        const from = Math.max(start, segment.kmA), to = Math.min(end, segment.kmB);
+        if (from >= to) continue;
+        const length = guidewayLengths[index];
+        const scale = length / (segment.kmB - segment.kmA);
+        group.appendChild(svgEl("path", {
+          ...stroke, d: segment.d, pathLength: length,
+          "stroke-dasharray": `0 ${(from - segment.kmA) * scale} ${(to - from) * scale} ${length}`,
+        }));
+      }
+      return;
+    }
+
+    const vertices = state.activeLine === "hakone" ? LINES.hakone.stations : ENODEN_TRACK_PTS;
+    const points = [start, ...vertices.map(({ km }) => km).filter((km) => km > start && km < end), end]
+      .map((km) => {
+        const point = sampleLineAtKm(state.activeLine, km);
+        return `${point.x},${point.y}`;
+      });
+    group.appendChild(svgEl("polyline", { ...stroke, points: points.join(" ") }));
+  }
+
   function renderLiveMapTrains(trains: Train[]) {
     const gTrains = element<SVGElement>("layerTrains");
     const gLocked = element<SVGElement>("layerLockedPath");
@@ -410,27 +450,14 @@ export function startTransitInstruments(root: HTMLDivElement) {
       }
     }
 
-    const zoom = 960 / state.cam.w;
-    const invScale = Math.pow(1 / zoom, 0.72);
-
-    const locked = trains.find((t) => t.id === state.lockedTrainId);
-    if (locked) {
-      const kmA = Math.min(locked.km, locked.nextStation.km);
-      const kmB = Math.max(locked.km, locked.nextStation.km);
-      const pts = [];
-      for (let i = 0; i <= 16; i++) {
-        const p = sampleLineAtKm(state.activeLine, kmA + ((kmB - kmA) * i) / 16, "FWD");
-        pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
-      }
-      gLocked.appendChild(svgEl("polyline", {
-        points: pts.join(" "), fill: "none", stroke: "var(--signal-accent)", "stroke-width": "2.4"
-      }));
-    }
+    const invScale = mapLabelScale();
+    const locked = trains.find((train) => train.id === state.lockedTrainId);
+    if (locked) renderTrackedPath(gLocked, locked);
 
     trains.forEach((tr) => {
       const isLocked = tr.id === state.lockedTrainId;
       const g = svgEl("g", {
-        class: "svg-train",
+        class: "svg-train", "data-transit-unit": tr.id,
         transform: `translate(${tr.x.toFixed(1)},${tr.y.toFixed(1)}) scale(${invScale.toFixed(3)})`
       });
 
@@ -446,7 +473,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       g.appendChild(rot);
 
       // Unit tag (always shown for locked; shown on non-crowded lines for others)
-      if (isLocked || state.activeLine !== "yurikamome") {
+      if (isLocked || (state.activeLine !== "yurikamome" && mapSvg.clientWidth >= 640)) {
         const tagY = tr.dir === "FWD" ? -12 : 17;
         g.appendChild(svgEl("rect", {
           x: -18, y: tagY - 7.5, width: 36, height: 10,
@@ -462,11 +489,6 @@ export function startTransitInstruments(root: HTMLDivElement) {
         g.appendChild(txt);
       }
 
-      g.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (state.panDragged) return;
-        state.lockedTrainId = tr.id;
-      });
       gTrains.appendChild(g);
     });
   }
@@ -614,6 +636,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
     const W = 440, H = 430;
     const padL = 46, padR = 12, padT = 22, padB = 22;
     const plotW = W - padL - padR, plotH = H - padT - padB;
+    const defs = svgEl("defs");
+    const clip = svgEl("clipPath", { id: "transit-diagram-plot" });
+    clip.appendChild(svgEl("rect", { x: padL, y: padT, width: plotW, height: plotH }));
+    defs.appendChild(clip);
+    svg.appendChild(defs);
+    svg.appendChild(svgEl("rect", { x: padL, y: padT, width: plotW, height: plotH, class: "transit-plot-boundary" }));
 
     const winSpan = state.activeLine === "yurikamome" ? 40 : (state.activeLine === "enoden" ? 44 : 56);
     const tMin = state.simMinutes - winSpan * 0.42;
@@ -665,6 +693,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
     const kStart = Math.floor((tMin - 50) / line.headway);
     const kEnd = Math.ceil((tMax + 10) / line.headway);
 
+    const trajectories = svgEl("g", { "clip-path": "url(#transit-diagram-plot)" });
     const drawTraj = (dir: Direction, k: number) => {
       const modK = ((k % 45) + 45) % 45;
       const baseNum = state.activeLine === "hakone" ? 400 : (state.activeLine === "enoden" ? 300 : 100);
@@ -674,6 +703,8 @@ export function startTransitInstruments(root: HTMLDivElement) {
 
       const count = line.stations.length;
       const order = dir === "FWD" ? Array.from({ length: count }, (_, i) => i) : Array.from({ length: count }, (_, i) => count - 1 - i);
+      if (getStationTiming(line, dir, k, order[0]).dep > tMax ||
+          getStationTiming(line, dir, k, order[count - 1]).arr < tMin) return;
       const pts: string[] = [];
       order.forEach((stIdx, pos) => {
         const win = getStationTiming(line, dir, k, stIdx);
@@ -685,20 +716,23 @@ export function startTransitInstruments(root: HTMLDivElement) {
       const poly = svgEl("polyline", {
         points: pts.join(" "), fill: "none",
         stroke: isLocked ? "var(--signal-accent)" : (dir === "FWD" ? "var(--ink-secondary)" : "var(--ink-muted)"),
-        "stroke-width": isLocked ? "1.7" : "0.9",
+        "stroke-width": isLocked ? "1.7" : "0.75",
+        opacity: isLocked ? "1" : dir === "FWD" ? ".68" : ".58",
         style: "cursor:pointer;"
       });
       poly.addEventListener("click", (ev) => {
         ev.stopPropagation();
         state.lockedTrainId = trId;
       });
-      svg.appendChild(poly);
+      trajectories.appendChild(poly);
     };
 
     for (let k = kStart; k <= kEnd; k++) {
       drawTraj("FWD", k);
       drawTraj("REV", k);
     }
+
+    svg.appendChild(trajectories);
 
     // Vertical Signal Blue Playhead + 4px Square Intersections
     const playX = tToX(state.simMinutes);
@@ -1089,9 +1123,27 @@ export function startTransitInstruments(root: HTMLDivElement) {
     setCameraTarget(world.x - rx * nw, world.y - ry * nh, nw, nh);
   }, { passive: false });
 
-  // Pointer drag panning
+  function updateMapReadout(x: number, y: number) {
+    const line = LINES[state.activeLine];
+    const lat = line.latBounds[0] - (y / 540) * (line.latBounds[0] - line.latBounds[1]);
+    const lon = line.lonBounds[0] + (x / 960) * (line.lonBounds[1] - line.lonBounds[0]);
+    element("mapCoordReadout").textContent = `N ${lat.toFixed(4)} / E ${lon.toFixed(4)}`;
+    const datum = element("mapDatumReadout");
+    if (state.activeLine === "hakone") datum.textContent = `ALT +${Math.round(getHakoneDatum(x, y))}M`;
+    else if (state.activeLine === "enoden") {
+      const depth = getEnodenDatum(x, y);
+      datum.textContent = depth >= 0 ? `LAND +${depth.toFixed(1)}M` : `DEPTH ${depth.toFixed(1)}M`;
+    } else datum.textContent = "TOKYO BAY T.P. 0.0M";
+  }
+
+  let tappedUnit: string | null = null;
+  let tappedStation: string | null = null;
+  // Retain station and train selection even while their SVG marks are repainted.
   mapStage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
+    const target = e.target instanceof Element ? e.target : null;
+    tappedUnit = target?.closest("[data-transit-unit]")?.getAttribute("data-transit-unit") ?? null;
+    tappedStation = target?.closest("[data-transit-station]")?.getAttribute("data-transit-station") ?? null;
     state.isPanning = true;
     state.panDragged = false;
     state.panStartClient = { x: e.clientX, y: e.clientY };
@@ -1117,19 +1169,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       element<SVGElement>("crossBox").setAttribute("x", (wx - 3).toFixed(1));
       element<SVGElement>("crossBox").setAttribute("y", (wy - 3).toFixed(1));
 
-      const line = LINES[state.activeLine];
-      const lat = line.latBounds[0] - (wy / 540) * (line.latBounds[0] - line.latBounds[1]);
-      const lon = line.lonBounds[0] + (wx / 960) * (line.lonBounds[1] - line.lonBounds[0]);
-      element("mapCoordReadout").textContent = `N ${lat.toFixed(4)} / E ${lon.toFixed(4)}`;
-
-      if (state.activeLine === "hakone") {
-        element("mapDatumReadout").textContent = `ALT +${Math.round(getHakoneDatum(wx, wy))}M`;
-      } else if (state.activeLine === "enoden") {
-        const d = getEnodenDatum(wx, wy);
-        element("mapDatumReadout").textContent = d >= 0 ? `LAND +${d.toFixed(1)}M` : `DEPTH ${d.toFixed(1)}M`;
-      } else {
-        element("mapDatumReadout").textContent = `TOKYO BAY T.P. 0.0M`;
-      }
+      updateMapReadout(wx, wy);
     }
 
     if (!state.isPanning) return;
@@ -1138,9 +1178,9 @@ export function startTransitInstruments(root: HTMLDivElement) {
     if (Math.hypot(dx, dy) > 4) state.panDragged = true;
     if (!state.panDragged) return;
 
-    const rect = mapStage.getBoundingClientRect();
-    const scaleX = state.camTarget.w / Math.max(1, rect.width);
-    const scaleY = state.camTarget.h / Math.max(1, rect.height);
+    if (!ctm) return;
+    const scaleX = 1 / ctm.a;
+    const scaleY = 1 / ctm.d;
     const clamped = clampCamera({
       x: state.panStartCam.x - dx * scaleX,
       y: state.panStartCam.y - dy * scaleY,
@@ -1152,10 +1192,19 @@ export function startTransitInstruments(root: HTMLDivElement) {
     mapSvg.setAttribute("viewBox", `${state.cam.x.toFixed(1)} ${state.cam.y.toFixed(1)} ${state.cam.w.toFixed(1)} ${state.cam.h.toFixed(1)}`);
   });
 
-  mapStage.addEventListener("pointerup", () => {
+  function endMapDrag() {
     state.isPanning = false;
     mapStage.classList.remove("is-dragging");
+  }
+  mapStage.addEventListener("pointerup", () => {
+    if (state.isPanning && !state.panDragged) {
+      if (tappedUnit) state.lockedTrainId = tappedUnit;
+      else if (tappedStation) selectStation(state.selectedStationId === tappedStation ? null : tappedStation);
+    }
+    endMapDrag();
   });
+  mapStage.addEventListener("pointercancel", endMapDrag);
+  listenWindow("resize", renderStationsAndLabels);
 
   mapStage.addEventListener("mouseleave", () => {
     element<SVGElement>("layerCrosshair").style.display = "none";
@@ -1256,6 +1305,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
       btn.className = "inst-btn" + (on ? " is-active" : "");
       btn.style.fontSize = "10px";
       btn.textContent = on ? `[${d.lbl}]` : d.lbl;
+      btn.setAttribute("aria-pressed", String(on));
       btn.addEventListener("click", () => {
         state.layers[d.key] = !state.layers[d.key];
         applyLayerVisibility();
@@ -1281,6 +1331,11 @@ export function startTransitInstruments(root: HTMLDivElement) {
     setCameraTarget(0, 0, 960, 540);
     state.cam = { x: 0, y: 0, w: 960, h: 540 };
     mapSvg.setAttribute("viewBox", "0 0 960 540");
+    root.dataset.route = lineId;
+    updateMapReadout(480, 270);
+    element("mapZoomReadout").textContent = "ZOOM 1.00X";
+    element<SVGElement>("layerCrosshair").style.display = "none";
+    element<SVGElement>("layerProfileSync").style.display = "none";
 
     buildActiveLineMap();
     buildElevationStatic();
@@ -1293,14 +1348,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
     const dict = I18N[lang];
     const line = LINES[state.activeLine];
 
-    all(".line-btn").forEach((button, index) => {
+    all(".line-btn").forEach((button) => {
       const route = button.dataset.line as RouteId;
       const active = route === state.activeLine;
-      const label = `${pad(index + 1)}: ${I18N.en.lines[route]}`;
       button.title = dict.lines[route];
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
-      button.textContent = active ? `[${label}]` : label;
     });
     element("mapPanelTitle").textContent = dict.panels.map;
     element("elevPanelTitle").textContent = dict.panels.elev;
@@ -1370,8 +1423,12 @@ export function startTransitInstruments(root: HTMLDivElement) {
     const isD = tab === "diagram";
     const dict = I18N[state.lang].controls;
     element("tabDiagram").classList.toggle("is-active", isD);
+    element("tabDiagram").setAttribute("aria-selected", String(isD));
+    element("tabDiagram").tabIndex = isD ? 0 : -1;
     element("tabDiagram").textContent = isD ? `[${dict.diagram}]` : dict.diagram;
     element("tabTimetable").classList.toggle("is-active", !isD);
+    element("tabTimetable").setAttribute("aria-selected", String(!isD));
+    element("tabTimetable").tabIndex = isD ? -1 : 0;
     element("tabTimetable").textContent = !isD ? `[${dict.timetable}]` : dict.timetable;
     element("diagramWrap").classList.toggle("is-hidden", !isD);
     element("timetableWrap").classList.toggle("is-visible", !isD);
@@ -1379,6 +1436,15 @@ export function startTransitInstruments(root: HTMLDivElement) {
   }
   element("tabDiagram").addEventListener("click", () => setScheduleTab("diagram"));
   element("tabTimetable").addEventListener("click", () => setScheduleTab("timetable"));
+  for (const id of ["tabDiagram", "tabTimetable"]) {
+    element(id).addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const diagram = event.key === "Home" || (event.key !== "End" && id === "tabTimetable");
+      setScheduleTab(diagram ? "diagram" : "timetable");
+      element(diagram ? "tabDiagram" : "tabTimetable").focus();
+    });
+  }
 
   // Prev / Next Unit Cycle
   let latestTrains: Train[] = [];
@@ -1399,6 +1465,7 @@ export function startTransitInstruments(root: HTMLDivElement) {
   let lastTs = performance.now();
   let lastTtMs = 0;
   let lastZoomScale = 1;
+  let lastDiagramMs = -Infinity;
 
   function tick(now: number) {
     const dt = Math.min(0.1, (now - lastTs) / 1000);
@@ -1407,10 +1474,10 @@ export function startTransitInstruments(root: HTMLDivElement) {
     if (!state.isScrubbing && !state.isPaused) {
       state.simMinutes = (state.simMinutes + (dt * state.speed) / 60) % 1440;
     }
-    state.wavePhase += dt * 2.2;
+    if (!reducedMotion.matches && !state.isPaused) state.wavePhase += dt * 2.2;
 
     // Smooth camera viewBox transition (precision deceleration)
-    const lerp = 1 - Math.exp(-dt * 11);
+    const lerp = reducedMotion.matches ? 1 : 1 - Math.exp(-dt * 11);
     let camMoved = false;
     (["x", "y", "w", "h"] as const).forEach((k) => {
       const diff = state.camTarget[k] - state.cam[k];
@@ -1439,7 +1506,10 @@ export function startTransitInstruments(root: HTMLDivElement) {
     renderLiveMapTrains(trains);
     renderElevationTrains(trains);
     renderLockedTelemetry(trains);
-    renderDiagram(trains);
+    if (state.scheduleTab === "diagram" && now - lastDiagramMs >= 32) {
+      renderDiagram(trains);
+      lastDiagramMs = now;
+    }
 
     if (now - lastTtMs > 240) {
       renderTimetable(trains);
