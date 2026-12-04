@@ -10,7 +10,7 @@ export function Sys05Header() {
           <button type="button" id="brandHomeBtn" className="sys-btn telemetry text-[11.5px] font-medium tracking-[0.05em] text-[var(--ink-primary)] p-0 hover:bg-transparent">
             BMUKNA // SYS.05
           </button>
-          <span className="hide-md telemetry text-[10px] text-[var(--ink-muted)]" id="phaseIndicator">PHASE 01</span>
+          <span className="hide-md telemetry text-[10px] text-[var(--ink-muted)]" id="phaseIndicator" lang="en">PHASE 01</span>
         </div>
 
         <nav className="workspace-nav" data-copy-attrs="" aria-label="Workspaces" id="workspaceNav">
@@ -24,7 +24,7 @@ export function Sys05Header() {
                 data-ws={workspace}
                 aria-current={active ? "page" : undefined}
               >
-                <span className="spec-label">
+                <span className="spec-label" lang="en">
                   {active ? <><span className="brk">[</span>{workspaceLabel(workspace)}<span className="brk">]</span></> : workspaceLabel(workspace)}
                 </span>
               </button>
@@ -59,7 +59,7 @@ export function Sys05Footer() {
     <>
       <div id="telemetryLogDrawer" className="grid-cell hidden border-t border-[var(--line-hairline)] px-4 py-2 bg-[var(--bg-surface)]">
         <div className="flex items-center justify-between mb-1 telemetry text-[10px] text-[var(--ink-muted)]">
-          <span data-copy="">LIVE TELEMETRY STREAM // BMUKNA SYS.05</span>
+          <span lang="en">LIVE TELEMETRY STREAM // BMUKNA SYS.05</span>
           <button type="button" id="clearLogBtn" className="sys-btn text-[10px]" data-copy="">[CLEAR]</button>
         </div>
         <div id="eventLogList" className="telemetry text-[10.5px] text-[var(--ink-secondary)] max-h-[104px] overflow-y-auto space-y-0.5"></div>

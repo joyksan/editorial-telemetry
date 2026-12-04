@@ -4,15 +4,15 @@ export function MatrixWorkspace() {
   return (
     <section id="ws-matrix" className="swiss-grid workspace-view" data-copy-attrs="" aria-label="Architecture Matrix and Token Studio">
       <div className="grid-cell span-12 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="spec-label" id="matrixHeading">[ {workspaceNumber("matrix")} / ARCHITECTURE MATRIX &amp; LIVE TOKEN STUDIO ]</span>
+        <span className="spec-label" id="matrixHeading" lang="en">[ {workspaceNumber("matrix")} / ARCHITECTURE MATRIX &amp; LIVE TOKEN STUDIO ]</span>
         <span className="telemetry text-[10px] text-[var(--ink-muted)]" data-copy="">CLICK NODE TO INSPECT // CLICK TOKEN TO COPY</span>
       </div>
 
       {/* Clickable Architecture Bus Diagram (7 Cols) */}
       <section className="grid-cell span-7 p-5 space-y-3">
         <div className="flex justify-between items-center border-b border-[var(--line-faint)] pb-2">
-          <span className="spec-label" data-copy="">SYSTEM ARCHITECTURE BUS DIAGRAM</span>
-          <span id="archNodeBadge" className="telemetry text-[10.5px] text-[var(--signal-accent)]">NODE: CLIENT_UI</span>
+          <span className="spec-label" lang="en">SYSTEM ARCHITECTURE BUS DIAGRAM</span>
+          <span id="archNodeBadge" lang="en" className="telemetry text-[10.5px] text-[var(--signal-accent)]">NODE: CLIENT_UI</span>
         </div>
         <div className="border border-[var(--line-hairline)] bg-[var(--bg-canvas)] p-2">
           <svg id="archBusSvg" viewBox="0 0 640 240" className="w-full h-auto block"></svg>
@@ -23,7 +23,7 @@ export function MatrixWorkspace() {
       {/* Live Design Token Inspector & Accent Override (5 Cols) */}
       <section className="grid-cell span-5 p-5 space-y-3">
         <div className="flex items-center justify-between border-b border-[var(--line-faint)] pb-2">
-          <span className="spec-label" data-copy="">LIVE CSS DESIGN TOKENS</span>
+          <span className="spec-label" lang="en">LIVE CSS DESIGN TOKENS</span>
           <div className="flex items-center gap-1" id="accentSwatchBar">
             <button type="button" className="w-4 h-4 border border-[var(--line-hairline)] cursor-pointer" style={{"background": "#1E88E5"}} data-accent="#1E88E5" data-copy-attrs="" title="Signal Blue"></button>
             <button type="button" className="w-4 h-4 border border-[var(--line-hairline)] cursor-pointer" style={{"background": "#D83A1E"}} data-accent="#D83A1E" data-copy-attrs="" title="Vermilion"></button>
@@ -38,7 +38,7 @@ export function MatrixWorkspace() {
       {/* Swiss Grid Density Simulator (12 Cols) */}
       <section className="grid-cell span-12 p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-faint)] pb-2">
-          <span className="spec-label" data-copy="">SWISS 12-COL BREAKPOINT DENSITY SIMULATOR</span>
+          <span className="spec-label" lang="en">SWISS 12-COL BREAKPOINT DENSITY SIMULATOR</span>
           <div className="flex items-center gap-1 telemetry text-[10.5px]" id="gridSimBar">
             <button type="button" className="sys-btn is-active" data-gsim="1440"><span className="brk">[</span>1440px<span className="brk">]</span></button>
             <button type="button" className="sys-btn" data-gsim="768">768px</button>

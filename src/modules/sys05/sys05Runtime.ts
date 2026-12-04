@@ -389,18 +389,15 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     uikit: ['uikitHeading', 'PRECISION UI_KIT & KINETIC MOTION LAB'],
   } as const;
 
-  function renderWorkspaceHeading(workspace: Sys05Workspace, animated: boolean) {
+  function animateWorkspaceHeading(workspace: Sys05Workspace) {
     if (workspace === 'index') return;
     const [id, label] = workspaceHeadings[workspace];
-    const el = $(id);
-    if (!el) return;
-    const heading = `[ ${workspaceNumber(workspace)} / ${t(label)} ]`;
-    if (animated) {
-      scrambleText(el, heading);
-    } else {
-      window.clearInterval(scrambleTimers.get(el));
-      scrambleTimers.delete(el);
-      el.textContent = heading;
+    scrambleText($(id), `[ ${workspaceNumber(workspace)} / ${label} ]`);
+  }
+
+  function localizeWorkspaceTooltips() {
+    for (const button of root.querySelectorAll<HTMLElement>('#workspaceNav [data-ws]')) {
+      button.title = workspaceLabel(button.dataset.ws as Sys05Workspace, state.lang);
     }
   }
 
@@ -413,7 +410,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       if (active) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
       const label = btn.querySelector('.spec-label');
-      if (label) setBracketedLabel(label, workspaceLabel(id, state.lang), active);
+      if (label) setBracketedLabel(label, workspaceLabel(id), active);
       if (active && nav) {
         const tab = btn.getBoundingClientRect(), bar = nav.getBoundingClientRect();
         if (tab.left < bar.left) nav.scrollBy({ left: tab.left - bar.left, behavior: 'instant' });
@@ -421,7 +418,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       }
     }
     const phase = $('phaseIndicator');
-    if (phase) phase.textContent = t('PHASE') + ' ' + workspaceNumber(state.ws);
+    if (phase) phase.textContent = 'PHASE ' + workspaceNumber(state.ws);
   }
 
   function setBracketedLabel(element: Element, label: string, active: boolean) {
@@ -429,7 +426,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     else element.textContent = label;
   }
 
-  function renderChoiceLabels(attribute: string, selected: string, getLabel = t) {
+  function renderChoiceLabels(attribute: string, selected: string, getLabel = (value: string) => value) {
     for (const element of root.querySelectorAll(`[${attribute}]`)) {
       const value = element.getAttribute(attribute) ?? '';
       const active = value === selected;
@@ -438,10 +435,10 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     }
   }
 
-  const scopeLabel = (mode: string) => t(mode === 'osc' ? 'OSCILLOSCOPE' : 'FFT_SPECTRUM');
+  const scopeLabel = (mode: string) => mode === 'osc' ? 'OSCILLOSCOPE' : 'FFT_SPECTRUM';
   const researchTabLabel = (tab: string) =>
-    t(tab === 'jp' ? 'A: JP WEB ARCHIVE' : tab === 'swiss' ? 'B: SWISS TYPOGRAPHY' : 'C: ETM MANIFESTO');
-  const checkedLabel = (checked: boolean, source: string) => (checked ? '[x] ' : '[ ] ') + t(source);
+    tab === 'jp' ? 'A: JP WEB ARCHIVE' : tab === 'swiss' ? 'B: SWISS TYPOGRAPHY' : 'C: ETM MANIFESTO';
+  const checkedLabel = (checked: boolean, label: string) => (checked ? '[x] ' : '[ ] ') + label;
 
   const controlLabels = {
     toggleLogBtn: () => t(state.logOpen ? '[LOG ▼]' : '[LOG ▲]'),
@@ -453,7 +450,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     tsTnumBtn: () => checkedLabel(state.tsTnum, 'TABULAR'),
     tsZeroBtn: () => checkedLabel(state.tsZero, 'SLASHED_0'),
     tsGridBtn: () => checkedLabel(state.tsGrid, 'BASELINE'),
-    covAccentBtn: () => checkedLabel(state.covAccent, 'ACCENT'),
+    covAccentBtn: () => checkedLabel(state.covAccent, t('ACCENT')),
     uiTog2Btn: () => t(state.tog2 ? '[ ● ENGAGED ]' : '[ ○ STANDBY ]'),
   };
 
@@ -472,19 +469,18 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     }
     const bytes = new TextEncoder().encode(value).length;
     const counts = $('uiInputBytes');
-    if (counts) counts.textContent = String(bytes).padStart(3, '0') + ' ' + t('BYTES') + ' // ' + String(value.length).padStart(3, '0') + ' ' + t('CHARS');
+    if (counts) counts.textContent = String(bytes).padStart(3, '0') + ' BYTES // ' + String(value.length).padStart(3, '0') + ' CHARS';
   }
 
   function renderFaderReadout() {
     const readout = $('uiFaderReadout');
-    if (readout) readout.textContent = t('GAIN') + ' ' + String(state.faderVal).padStart(3, '0') + '%';
+    if (readout) readout.textContent = 'GAIN ' + String(state.faderVal).padStart(3, '0') + '%';
   }
 
   function setLanguage(code: string | null, silent = false) {
     state.lang = code && Object.hasOwn(I18N, code) ? code as Language : 'ko';
     root.lang = state.lang;
     useTelemetryStore.getState().setLang(state.lang);
-    document.title = t('BMUKNA // SYS.05 — Editorial Technical Minimalism');
     localizeStaticCopy(state.lang);
     const dict = I18N[state.lang];
     root.querySelectorAll('#langSwitcher [data-lang]').forEach(function (btn) {
@@ -501,25 +497,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       if (k && Object.hasOwn(dict, k)) el.textContent = dict[k as keyof typeof dict];
     });
 
-    renderWorkspaceNav();
-    renderWorkspaceHeading(state.ws, false);
+    localizeWorkspaceTooltips();
     for (const id of Object.keys(controlLabels) as (keyof typeof controlLabels)[]) renderControlCopy(id);
-    for (const layer of root.querySelectorAll<HTMLElement>('[data-glayer]')) {
-      const key = layer.dataset.glayer as keyof typeof state.geoLayers;
-      layer.textContent = checkedLabel(state.geoLayers[key], key.toUpperCase());
-    }
-    renderChoiceLabels('data-icat', state.idxCat);
-    renderChoiceLabels('data-tlcat', state.tlCat);
-    renderChoiceLabels('data-scope', state.scopeMode, scopeLabel);
-    renderChoiceLabels('data-t3', state.tog3);
-    renderChoiceLabels('data-rtab', state.resTab, researchTabLabel);
-    renderFaderReadout();
     renderInputValidation();
     syncCommsMailto();
     renderIndexArchive();
     if (state.ws === 'geomap') renderGeoInspector();
     if (state.ws === 'matrix') renderMatrix();
-    if (state.ws === 'labsig') renderLabSeq();
     if (state.ws === 'timeline') renderTimeline();
     if (state.ws === 'research') renderResearch();
     if (state.ws === 'uikit') renderUIKit();
@@ -546,7 +530,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     // Defer canvas/layout re-measurement by one frame after display:grid becomes visible.
     animate(function () {
       if (state.ws !== ws) return;
-      renderWorkspaceHeading(ws, true);
+      animateWorkspaceHeading(ws);
       if (ws === 'index') { resizeHeroWave(); renderHeroMidiSvg(); renderIndexArchive(); }
       else if (ws === 'geomap') renderGeoMap();
       else if (ws === 'matrix') renderMatrix();
@@ -558,7 +542,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     });
 
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    if (!silent) pushToast(t('WORKSPACE') + ' -> ' + workspaceLabel(ws, state.lang), 'SYNC');
+    if (!silent) pushToast(t('WORKSPACE') + ' -> ' + workspaceLabel(ws), 'SYNC');
   }
 
   function syncWorkspaceFromLocation(silent = false) {
@@ -683,7 +667,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     if (!mount) return;
     const list = getFilteredProjects();
     const entEl = $('telEntries');
-    if (entEl) entEl.textContent = String(list.length).padStart(2, '0') + ' ' + t('SHOWN');
+    if (entEl) entEl.textContent = String(list.length).padStart(2, '0') + ' SHOWN';
 
     const rows = list.map(function (p, i) {
       const open = state.idxExpanded === p.id;
@@ -694,7 +678,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
         '<button type="button" class="work-row works-grid-cols' + (foc ? ' is-focused' : '') + '" data-pid="' + p.id + '" data-pidx="' + i + '" aria-expanded="' + open + '">' +
           '<span class="col-id flex items-center gap-2 telemetry text-[11px] text-[var(--ink-secondary)]"><span class="row-dot"></span><span>' + p.id + '</span></span>' +
           '<span class="col-title text-[14px] pr-2">' + esc(p.title) + '</span>' +
-          '<span class="col-cat spec-label">' + localizedHtml(p.cat) + '</span>' +
+          '<span class="col-cat spec-label" lang="en">' + esc(p.cat) + '</span>' +
           '<span class="col-stack telemetry text-[11px] text-[var(--ink-secondary)] truncate">' + esc(p.stack) + '</span>' +
           '<span class="col-date telemetry text-[11px] text-[var(--ink-secondary)]">' + p.date + '</span>' +
           '<span class="col-level meter-12">' + lvBars + '</span>' +
@@ -705,10 +689,9 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
             '<div class="space-y-3">' +
               '<div class="telemetry text-[10.5px] text-[var(--signal-accent)]">SPEC // ' + p.id + ' · ' + esc(p.stack) + '</div>' +
               '<p class="text-[13px] text-[var(--ink-primary)] m-0">' + esc(p.desc[state.lang]) + '</p>' +
-              '<div class="grid grid-cols-3 gap-[1px] bg-[var(--line-hairline)] border border-[var(--line-hairline)]">' +
+              '<div class="grid grid-cols-3 gap-[1px] bg-[var(--line-hairline)] border border-[var(--line-hairline)]" lang="en">' +
                 p.metrics.map(function (m) {
-                  const label = m[0] === 'INDEX' && state.lang !== 'en' ? 'REFRACTIVE INDEX' : m[0];
-                  return '<div class="bg-[var(--bg-canvas)] p-2.5"><div class="spec-label text-[9px] text-[var(--ink-muted)]">' + localizedHtml(label) + '</div><div class="telemetry text-[11px] mt-0.5">' + localizedHtml(m[1]) + '</div></div>';
+                  return '<div class="bg-[var(--bg-canvas)] p-2.5"><div class="spec-label text-[9px] text-[var(--ink-muted)]">' + esc(m[0]) + '</div><div class="telemetry text-[11px] mt-0.5">' + esc(m[1]) + '</div></div>';
                 }).join('') +
               '</div>' +
             '</div>' +
@@ -723,13 +706,13 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
 
     mount.innerHTML =
       '<div class="flex flex-col gap-[1px] bg-[var(--line-hairline)]">' +
-        '<div class="works-header works-grid-cols bg-[var(--bg-canvas)] h-[34px]">' +
+        '<div class="works-header works-grid-cols bg-[var(--bg-canvas)] h-[34px]" lang="en">' +
           '<span class="spec-label text-[var(--ink-muted)]">ID</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("TITLE") + '</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("CATEGORY") + '</span>' +
-          '<span class="spec-label text-[var(--ink-muted)] col-stack">' + localizedHtml("STACK") + '</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("DATE") + '</span>' +
-          '<span class="spec-label text-[var(--ink-muted)]">' + localizedHtml("LEVEL") + '</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">TITLE</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">CATEGORY</span>' +
+          '<span class="spec-label text-[var(--ink-muted)] col-stack">STACK</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">DATE</span>' +
+          '<span class="spec-label text-[var(--ink-muted)]">LEVEL</span>' +
         '</div>' + rows +
       '</div>';
   }
@@ -951,7 +934,8 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
   function renderGeoInspector() {
     const w = GEO_WAYPOINTS.find(function (x) { return x.id === state.geoSelectedId; }) || GEO_WAYPOINTS[0];
     const setT = function (id: string, txt: string) { const el = $(id); if (el) el.textContent = txt; };
-    setT('geoInspStatus', t(w.status));
+    setT('geoInspStatus', w.status);
+    $('geoInspStatus')?.setAttribute('title', t(w.status));
     setT('geoInspCode', w.id + ' // ' + w.sector);
     setT('geoInspName', w.name[state.lang]);
     setT('geoInspCoords', w.lat.toFixed(3) + '°N ' + w.lon.toFixed(3) + '°E');
@@ -991,7 +975,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       });
     }
     const cur = ARCH_NODES.find(function (x) { return x.id === state.archNodeId; }) || ARCH_NODES[0];
-    const nb = $('archNodeBadge'); if (nb) nb.textContent = t('NODE') + ': ' + cur.id;
+    const nb = $('archNodeBadge'); if (nb) nb.textContent = 'NODE: ' + cur.id;
     const nd = $('archNodeDetail');
     if (nd) nd.innerHTML = '<div class="telemetry text-[11px] text-[var(--ink-primary)] mb-1">' + localizedHtml(cur.role) + '</div><div>' + localizedHtml(cur.detail) + '</div>';
     renderTokens();
@@ -1041,7 +1025,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     publishLabSignal();
     const mount = $('labSeqMount');
     if (!mount) return;
-    let h = '<div class="seq-hdr telemetry">' + localizedHtml("NOTE") + '</div>';
+    let h = '<div class="seq-hdr telemetry" lang="en">NOTE</div>';
     for (let s = 0; s < 16; s++) h += '<div class="seq-hdr telemetry' + (s === state.audioStep ? ' is-ph' : '') + '">' + String(s + 1).padStart(2, '0') + '</div>';
     for (let r = 0; r < 6; r++) {
       h += '<div class="seq-lbl telemetry">' + SYNTH_PITCHES[r].name + '</div>';
@@ -1105,10 +1089,10 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     const list = TIMELINE_ITEMS.filter(function (it) { return state.tlCat === 'ALL' || it.cat === state.tlCat; });
     const activeCount = list.filter(function (it) { return state.tlScrubQ >= it.start && state.tlScrubQ < it.start + it.span; }).length;
     const sr = $('tlScrubReadout');
-    if (sr) sr.textContent = t('CURSOR') + ': ' + qLabel(state.tlScrubQ) + ' // ' + t('ACTIVE') + ': ' + String(activeCount).padStart(2, '0');
+    if (sr) sr.textContent = 'CURSOR: ' + qLabel(state.tlScrubQ) + ' // ACTIVE: ' + String(activeCount).padStart(2, '0');
 
     let hdr = '<div class="grid bg-[var(--bg-surface)] border-b border-[var(--line-hairline)] telemetry text-[9.5px] text-[var(--ink-muted)]" style="grid-template-columns:220px repeat(16,minmax(36px,1fr));">' +
-      '<div class="p-2 border-r border-[var(--line-hairline)]">' + localizedHtml("MILESTONE / PHASE") + '</div>';
+      '<div class="p-2 border-r border-[var(--line-hairline)]" lang="en">MILESTONE / PHASE</div>';
     for (let q = 0; q < 16; q++) {
       const isCur = q === state.tlScrubQ;
       hdr += '<div class="py-2 text-center border-r border-[var(--line-faint)]' + (isCur ? ' bg-[var(--signal-accent)] text-[var(--bg-canvas)]' : '') + '">' + (q % 4 === 0 ? String(2023 + q / 4).slice(2) : '') + 'Q' + ((q % 4) + 1) + '</div>';
@@ -1126,7 +1110,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
         '</div>';
       }
       return '<div class="grid border-b border-[var(--line-faint)] bg-[var(--bg-canvas)]" style="grid-template-columns:220px repeat(16,minmax(36px,1fr));">' +
-        '<div class="p-2.5 border-r border-[var(--line-hairline)]"><div class="text-[12px]' + (isHit ? ' text-[var(--signal-accent)]' : '') + '">' + localizedHtml(it.title) + '</div><div class="telemetry text-[9.5px] text-[var(--ink-muted)]">' + localizedHtml(it.cat) + ' · ' + localizedHtml(it.status) + '</div></div>' +
+        '<div class="p-2.5 border-r border-[var(--line-hairline)]"><div lang="en" class="text-[12px]' + (isHit ? ' text-[var(--signal-accent)]' : '') + '">' + esc(it.title) + '</div><div class="telemetry text-[9.5px] text-[var(--ink-muted)]" lang="en">' + esc(it.cat) + ' · ' + esc(it.status) + '</div></div>' +
         cells +
       '</div>';
     }).join('');
@@ -1322,7 +1306,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     svg.appendChild(svgEl('rect', { x: 58, y: 58, width: 4, height: 4, fill: 'var(--ink-primary)' }));
     svg.setAttribute('aria-valuenow', String(val));
     const rr = $('uiRotaryReadout');
-    if (rr) rr.textContent = t('VAL') + ' ' + String(val).padStart(3, '0') + ' // ' + (deg >= 0 ? '+' : '') + Math.round(deg) + '°';
+    if (rr) rr.textContent = 'VAL ' + String(val).padStart(3, '0') + ' // ' + (deg >= 0 ? '+' : '') + Math.round(deg) + '°';
   }
 
   function renderStatusMatrix() {
@@ -1375,8 +1359,10 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     };
     const workspaceItems = WORKSPACES.map((ws) => ({
       g: 'WS',
-      l: workspaceLabel(ws, state.lang) + ' — ' + t(descriptions[ws]),
-      search: workspaceLabel(ws) + ' ' + descriptions[ws],
+      l: workspaceLabel(ws) + ' — ' + t(descriptions[ws]),
+      search: (['en', 'ko', 'ja'] as const).map((lang) =>
+        workspaceLabel(ws, lang) + ' ' + translateSys05(lang, descriptions[ws]),
+      ).join(' '),
       fn: () => setWorkspace(ws),
     }));
     const actions = [
@@ -1417,7 +1403,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
     if (!cl) return;
     cl.innerHTML = state.cmdFiltered.map(function (it, i) {
       return '<button type="button" class="cmd-item' + (i === state.cmdSelected ? ' is-selected' : '') + '" data-cidx="' + i + '">' +
-        '<span class="flex items-center gap-3 min-w-0"><span class="spec-label text-[10px] text-[var(--ink-muted)] w-[48px] shrink-0">' + localizedHtml(it.g) + '</span><span class="text-[12px] truncate">' + esc(it.l) + '</span></span>' +
+        '<span class="flex items-center gap-3 min-w-0"><span class="spec-label text-[10px] text-[var(--ink-muted)] w-[48px] shrink-0" lang="en">' + esc(it.g) + '</span><span class="text-[12px] truncate">' + esc(it.l) + '</span></span>' +
         '<span class="cmd-ret telemetry text-[11px]">↵</span></button>';
     }).join('') || '<div class="p-4 telemetry text-[11px] text-[var(--ink-muted)] text-center">' + localizedHtml("NO MATCH") + '</div>';
   }
@@ -1474,8 +1460,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
             playSynthVoice(SYNTH_PITCHES[r].freq, 0.22, state.audioWave, 0.14);
           }
         }
-        if (state.ws === 'labsig') renderLabSeq();
-      }
+          }
     }
 
     // 4. Cursor Velocity Decay & Hero 1px Waveform Canvas
@@ -1892,7 +1877,7 @@ export function startSys05(root: HTMLDivElement, setTransitActive: (active: bool
       state.audioPattern = preset.map(function (r) { return r.slice(); });
       playFoley('switch');
       renderLabSeq();
-      pushToast(t('SYNTH PRESET') + ' -> ' + t(this.value.toUpperCase()), 'INFO');
+      pushToast(t('SYNTH PRESET') + ' -> ' + this.value.toUpperCase(), 'INFO');
     });
     on('labClearBtn', 'click', function () {
       state.audioPattern = state.audioPattern.map(function (r) { return r.map(function () { return 0; }); });

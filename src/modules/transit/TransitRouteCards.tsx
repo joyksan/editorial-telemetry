@@ -1,5 +1,4 @@
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
-import { translateSys05 } from "../sys05/sys05Copy";
 import { ARCHIVE_ENTRIES } from "../index/indexData";
 
 const routes = ARCHIVE_ENTRIES.flatMap((entry) =>
@@ -7,28 +6,27 @@ const routes = ARCHIVE_ENTRIES.flatMap((entry) =>
 );
 
 const labels = {
-  ko: { heading: "노선별 스펙", note: "구현 노트" },
-  ja: { heading: "路線仕様", note: "実装ノート" },
-  en: { heading: "Route specifications", note: "Implementation note" },
+  ko: "구현 노트",
+  ja: "実装ノート",
+  en: "Implementation note",
 };
 
 export function TransitRouteCards() {
   const lang = useTelemetryStore((state) => state.lang);
   const activeRoute = useTelemetryStore((state) => state.transitRoute);
   const selectRoute = useTelemetryStore((state) => state.setTransitRoute);
-  const text = labels[lang];
 
   return (
     <section className="transit-route-specs span-12" aria-labelledby="transitRouteSpecsHeading">
-      <h2 className="grid-cell spec-label" id="transitRouteSpecsHeading">{text.heading}</h2>
+      <h2 className="grid-cell spec-label" id="transitRouteSpecsHeading" lang="en">Route specifications</h2>
       <div className="transit-route-specs__grid">
         {routes.map(({ route, serial, lineageTag, title, summary, specs, snippet }) => {
           const selected = route === activeRoute;
           return (
             <article className="grid-cell transit-route-card" data-selected={selected} key={route}>
-              <div className="transit-route-card__meta telemetry">
+              <div className="transit-route-card__meta telemetry" lang="en">
                 <span>{serial}</span>
-                <span className="spec-label">{translateSys05(lang, lineageTag)}</span>
+                <span className="spec-label">{lineageTag}</span>
               </div>
               <h3 className="editorial-title">
                 <button type="button" className="transit-route-card__select"
@@ -38,16 +36,16 @@ export function TransitRouteCards() {
                 </button>
               </h3>
               <p>{summary[lang]}</p>
-              <dl className="transit-route-card__metrics">
+              <dl className="transit-route-card__metrics" lang="en">
                 {specs.map(({ label, value }) => (
                   <div key={label}>
-                    <dt className="spec-label">{translateSys05(lang, label)}</dt>
-                    <dd className="telemetry">{translateSys05(lang, value)}</dd>
+                    <dt className="spec-label">{label}</dt>
+                    <dd className="telemetry">{value}</dd>
                   </div>
                 ))}
               </dl>
               <details>
-                <summary className="spec-label">{text.note}</summary>
+                <summary className="spec-label">{labels[lang]}</summary>
                 <pre className="telemetry" tabIndex={0}><code>{snippet}</code></pre>
               </details>
             </article>

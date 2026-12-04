@@ -10,9 +10,9 @@ function RailwayToolbar() {
   return (
     <div className="transit-toolbar">
       <nav className="bar-group" aria-label={translateSys05(lang, "Railway line selector")}>
-        <button type="button" className="inst-btn line-btn is-active" data-line="hakone">[01: HAKONE]</button>
-        <button type="button" className="inst-btn line-btn" data-line="enoden">02: ENODEN</button>
-        <button type="button" className="inst-btn line-btn" data-line="yurikamome">03: YURIKAMOME</button>
+        <button type="button" className="inst-btn line-btn is-active" data-line="hakone" lang="en">[01: HAKONE]</button>
+        <button type="button" className="inst-btn line-btn" data-line="enoden" lang="en">02: ENODEN</button>
+        <button type="button" className="inst-btn line-btn" data-line="yurikamome" lang="en">03: YURIKAMOME</button>
       </nav>
       <div className="bar-group">
         <span className="spec-label" style={{"fontSize":"10px"}}>SIM</span>
@@ -237,12 +237,11 @@ function ScheduleAndInstrumentPanels() {
 }
 
 function TransitFooter() {
-  const lang = useTelemetryStore((state) => state.lang);
   return (
     <div className="sys-footer">
       <div id="footerLeft" className="telemetry" style={{"color":"var(--ink-secondary)"}}>35.2333° N, 139.1039° E // HAKONE, KANAGAWA</div>
       <div id="footerCenter" className="telemetry hide-sm" style={{"color":"var(--ink-muted)"}}>1435MM GAUGE · DC 750V · MAX 80‰ · 3 Z-SWITCHBACKS</div>
-      <div className="telemetry" style={{"color":"var(--ink-primary)"}}>{translateSys05(lang, "TRANSIT.SYS // EDITORIAL TECHNICAL MINIMALISM")}</div>
+      <div className="telemetry" style={{"color":"var(--ink-primary)"}} lang="en">TRANSIT.SYS // EDITORIAL TECHNICAL MINIMALISM</div>
     </div>
   );
 }

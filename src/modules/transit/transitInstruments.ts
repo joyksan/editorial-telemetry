@@ -1296,7 +1296,8 @@ export function startTransitInstruments(root: HTMLDivElement) {
     all(".line-btn").forEach((button, index) => {
       const route = button.dataset.line as RouteId;
       const active = route === state.activeLine;
-      const label = `${pad(index + 1)}: ${dict.lines[route]}`;
+      const label = `${pad(index + 1)}: ${I18N.en.lines[route]}`;
+      button.title = dict.lines[route];
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
       button.textContent = active ? `[${label}]` : label;

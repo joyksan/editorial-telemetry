@@ -24,7 +24,7 @@ test("the domain entry renders the SYS.05 shell and shared workspace navigation"
   assert.ok(navigation);
   assert.equal(navigation.match(/data-ws=/g)?.length, 9);
   assert.match(navigation, /data-ws="index" aria-current="page"/);
-  assert.match(navigation, /data-ws="transit"[^>]*><span class="spec-label">03 TRANSIT/);
+  assert.match(navigation, /data-ws="transit"[^>]*><span class="spec-label" lang="en">03 TRANSIT/);
   assert.match(markup, /<section\b[^>]*id="ws-labsig".*data-scene="paper"/);
 });
 

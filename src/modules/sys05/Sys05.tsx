@@ -21,6 +21,7 @@ export default function Sys05() {
   useEffect(() => {
     const node = root.current;
     if (!node) return;
+    document.title = "BMUKNA // SYS.05 — Editorial Technical Minimalism";
     let disposed = false;
     let stop: (() => void) | undefined;
     // Let the Strict Mode effect replay finish before initializing the instruments.

@@ -5,7 +5,7 @@ export function IndexWorkspace() {
       <section className="grid-cell span-8 p-5 sm:p-7 flex flex-col justify-between gap-6">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="spec-label" id="idxScoreLabel" data-copy="">[ 01 / 162 BPM MIDI SIGNAL SCORE ]</span>
+            <span className="spec-label" id="idxScoreLabel" lang="en">[ 01 / 162 BPM MIDI SIGNAL SCORE ]</span>
             <div className="flex items-center gap-1.5 telemetry text-[10.5px]">
               <button type="button" id="idxRunBtn" className="wire-btn py-0.5 px-2">[ PAUSE ]</button>
               <button type="button" id="idxAudioSyncBtn" className="wire-btn py-0.5 px-2">[ AUDIO SYNC: OFF ]</button>
@@ -34,7 +34,7 @@ export function IndexWorkspace() {
         <div className="flex items-center justify-between border-b border-[var(--line-faint)] pb-3">
           <div>
             <div className="spec-label text-[var(--ink-muted)]" data-i18n="railStatus">SYSTEM STATUS</div>
-            <div className="telemetry text-[12px] text-[var(--signal-accent)] mt-0.5" data-copy="">● ONLINE // 162 BPM</div>
+            <div className="telemetry text-[12px] text-[var(--signal-accent)] mt-0.5" lang="en">● ONLINE // 162 BPM</div>
           </div>
           {/* Scroll ArcGauge SVG */}
           <svg id="scrollArcSvg" viewBox="0 0 88 88" width="76" height="76" className="block shrink-0" data-copy-attrs="" aria-label="Scroll Progress Gauge">
@@ -47,7 +47,7 @@ export function IndexWorkspace() {
         {/* 4-Channel 12-Segment Level Meters */}
         <div className="space-y-2.5">
           <div className="flex justify-between items-center">
-            <span className="spec-label text-[var(--ink-muted)]" data-copy="">SIGNAL METERS // 4-CH</span>
+            <span className="spec-label text-[var(--ink-muted)]" lang="en">SIGNAL METERS // 4-CH</span>
             <span className="telemetry text-[10px] text-[var(--ink-muted)]" id="idxStepReadout">STEP 01/16</span>
           </div>
           <div className="space-y-2 telemetry text-[10px]">
@@ -60,10 +60,10 @@ export function IndexWorkspace() {
 
         {/* Live Telemetry Readouts */}
         <div className="grid grid-cols-2 gap-[1px] bg-[var(--line-hairline)] border border-[var(--line-hairline)] telemetry text-[10.5px]">
-          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" data-copy="">SCROLL</div><div id="telScroll" className="mt-0.5">00000 PX</div></div>
-          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" data-copy="">CURSOR</div><div id="telCursor" className="mt-0.5">X:000 Y:000</div></div>
-          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" data-copy="">ENTRIES</div><div id="telEntries" className="mt-0.5">08 TOTAL</div></div>
-          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" data-copy="">OPERATOR</div><div className="mt-0.5 text-[var(--signal-accent)]">BMUKNA</div></div>
+          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" lang="en">SCROLL</div><div id="telScroll" className="mt-0.5">00000 PX</div></div>
+          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" lang="en">CURSOR</div><div id="telCursor" className="mt-0.5">X:000 Y:000</div></div>
+          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" lang="en">ENTRIES</div><div id="telEntries" lang="en" className="mt-0.5">08 TOTAL</div></div>
+          <div className="bg-[var(--bg-canvas)] p-2.5"><div className="spec-label text-[9px] text-[var(--ink-muted)]" lang="en">OPERATOR</div><div className="mt-0.5 text-[var(--signal-accent)]">BMUKNA</div></div>
         </div>
       </aside>
 
@@ -71,11 +71,11 @@ export function IndexWorkspace() {
       <section className="grid-cell span-12 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1" id="idxCatBar">
           <span className="spec-label text-[var(--ink-muted)] mr-1" data-i18n="filterLbl">FILTER</span>
-          <button type="button" className="sys-btn spec-label is-active" data-icat="ALL"><span className="brk">[</span>ALL<span className="brk">]</span></button>
-          <button type="button" className="sys-btn spec-label" data-icat="WEB">WEB</button>
-          <button type="button" className="sys-btn spec-label" data-icat="FUI">FUI</button>
-          <button type="button" className="sys-btn spec-label" data-icat="AUDIO">AUDIO</button>
-          <button type="button" className="sys-btn spec-label" data-icat="TOOL">TOOL</button>
+          <button type="button" className="sys-btn spec-label is-active" data-icat="ALL" lang="en"><span className="brk">[</span>ALL<span className="brk">]</span></button>
+          <button type="button" className="sys-btn spec-label" data-icat="WEB" lang="en">WEB</button>
+          <button type="button" className="sys-btn spec-label" data-icat="FUI" lang="en">FUI</button>
+          <button type="button" className="sys-btn spec-label" data-icat="AUDIO" lang="en">AUDIO</button>
+          <button type="button" className="sys-btn spec-label" data-icat="TOOL" lang="en">TOOL</button>
         </div>
         <div className="flex flex-wrap items-center gap-2 telemetry text-[11px]">
           <input type="text" id="idxSearchInput" className="hairline-input telemetry w-[190px] py-1" data-copy-attrs="" placeholder="SEARCH SPEC..." />
