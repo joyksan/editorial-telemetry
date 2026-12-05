@@ -35,7 +35,7 @@ const DEFAULT_PHASE: Record<ModuleId, string> = {
 const initialModule = moduleFromHash(typeof window === "undefined" ? "" : window.location.hash);
 
 export const useTelemetryStore = create<TelemetryState>((set) => ({
-  lang: "ko",
+  lang: "en",
   activeModule: initialModule,
   transitRoute: "hakone",
   phaseLabel: DEFAULT_PHASE[initialModule],

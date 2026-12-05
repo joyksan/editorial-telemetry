@@ -37,6 +37,13 @@ test("the domain entry renders the SYS.05 shell and shared workspace navigation"
   }
   assert.match(markup, /<section\b[^>]*id="ws-home"[^>]*is-active.*data-scene="paper"/);
   assert.match(markup, /href="#\/sys05\/index" lang="en">01 INDEX/);
+  assert.match(markup, /class="sys05-surface" lang="en"/);
+  assert.match(markup, /href="\/s\/A\/work\/">STAFF WEB DEMO/);
+  const languageMenus = [...header.matchAll(/role="group" aria-label="Language">(.*?)<\/div>/g)];
+  assert.equal(languageMenus.length, 2);
+  for (const [, options] of languageMenus) {
+    assert.match(options, /lang="en" aria-pressed="true">English.*?lang="ko" aria-pressed="false">한국어.*?lang="ja" aria-pressed="false">日本語/);
+  }
   assert.equal(markup.match(/data-scene="paper"/g)?.length, 1);
 });
 

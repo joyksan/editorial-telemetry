@@ -1,5 +1,5 @@
 import { createInstrumentRuntime } from "../../engines/prototypeRuntime";
-import { bindSys05StaticCopy, readSys05Locale, saveSys05Locale, translateSys05 } from "./sys05Copy";
+import { bindSys05StaticCopy, saveSys05Locale, SYS05_LANGUAGES, translateSys05 } from "./sys05Copy";
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
 import {
   ARCH_NODES, GEO_BOUNDS, GEO_CABLES, GEO_CONTOURS, GEO_H, GEO_W,
@@ -73,7 +73,7 @@ export function startSys05(
   const state = {
     theme: 'paper',
     ws: 'home' as Sys05View,
-    lang: 'ko' as Language,
+    lang: useTelemetryStore.getState().lang,
     gridOverlay: false,
     sfxOn: false,
     xhairOn: false,
@@ -466,9 +466,8 @@ export function startSys05(
     if (readout) readout.textContent = 'GAIN ' + String(state.faderVal).padStart(3, '0') + '%';
   }
 
-  function setLanguage(code: string | null, silent = false) {
-    state.lang = code && Object.hasOwn(I18N, code) ? code as Language : 'ko';
-    root.lang = state.lang;
+  function setLanguage(code: Language, silent = false) {
+    state.lang = code;
     useTelemetryStore.getState().setLang(state.lang);
     localizeStaticCopy(state.lang);
     const dict = I18N[state.lang];
@@ -1444,9 +1443,9 @@ export function startSys05(
       { g: 'THEME', l: 'Theme: VERMILION (Warm Paper + Vermilion)', fn: function () { setTheme('vermilion'); } },
       { g: 'THEME', l: 'Theme: OBSIDIAN (Dark Oscilloscope)', fn: function () { setTheme('obsidian'); } },
       { g: 'THEME', l: 'Theme: BLUEPRINT (Cyanotype Schematic)', fn: function () { setTheme('blueprint'); } },
-      { g: 'LANG', l: 'Language: KO / 한국어', fn: function () { setLanguage('ko'); } },
-      { g: 'LANG', l: 'Language: JA / 日本語', fn: function () { setLanguage('ja'); } },
-      { g: 'LANG', l: 'Language: EN / English', fn: function () { setLanguage('en'); } },
+      ...(Object.keys(SYS05_LANGUAGES) as Language[]).map((code) => ({
+        g: 'LANG', l: `Language: ${code.toUpperCase()} / ${SYS05_LANGUAGES[code]}`, fn: () => setLanguage(code),
+      })),
       { g: 'LINK', l: 'Copy Email: joyksan@gmail.com', fn: function () { copyText(OWNER.email); } },
       { g: 'LINK', l: 'Open GitHub: github.com/joyksan ↗', fn: function () { window.open(OWNER.github, '_blank', 'noopener,noreferrer'); } },
       { g: 'LINK', l: 'Open X: @bmukna ↗', fn: function () { window.open(OWNER.x, '_blank', 'noopener,noreferrer'); } }
@@ -2377,7 +2376,7 @@ export function startSys05(
     }
     bindEvents();
     setTheme('paper', true);
-    setLanguage(readSys05Locale(), true);
+    setLanguage(state.lang, true);
     syncWorkspaceFromLocation(true);
     const clock = $('kstClock');
     if (clock) {

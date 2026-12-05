@@ -535,20 +535,29 @@ body:has(.sys05-surface) {
     color: var(--vf-ink);
     border-bottom-color: var(--signal-accent);
   }
-  .landing-workspace .landing-enter {
+  .landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .landing-workspace .landing-actions .wire-btn {
     min-height: 34px;
     padding: 7px 12px;
     color: var(--vf-ink);
     background-color: var(--vf-paper);
-    border-color: var(--signal-accent);
     font-size: 11px;
   }
-  .landing-workspace .landing-enter:hover {
+  .landing-workspace .landing-actions .landing-enter { border-color: var(--signal-accent); }
+  .landing-workspace .landing-actions .landing-enter:hover {
     color: var(--vf-paper);
     background-color: var(--vf-ink);
     border-color: var(--vf-ink);
   }
-  .landing-workspace :is(.landing-enter, .landing-scenes .sys-btn):focus-visible {
+  .landing-workspace .landing-actions .landing-staff:hover {
+    background-color: var(--vf-hover);
+    border-color: var(--vf-secondary);
+  }
+  .landing-workspace :is(.landing-actions .wire-btn, .landing-scenes .sys-btn):focus-visible {
     outline: 1px solid var(--signal-accent);
     outline-offset: 2px;
   }

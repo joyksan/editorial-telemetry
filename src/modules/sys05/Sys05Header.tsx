@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTelemetryStore } from "../../stores/useTelemetryStore";
-import { translateSys05 } from "./sys05Copy";
+import { SYS05_LANGUAGES, translateSys05 } from "./sys05Copy";
 import { THEMES } from "./sys05Data";
 import {
   hashForWorkspace, WORKSPACE_DESCRIPTIONS, workspaceLabel, workspaceNumber,
@@ -9,7 +9,6 @@ import {
 
 const LABS = ["geomap", "transit", "matrix", "labsig"] as const;
 const SPEC = ["timeline", "typespec", "uikit"] as const;
-const LANGUAGES = { ko: "한국어", ja: "日本語", en: "English" } as const;
 const HUD_LABELS = {
   sfx: ["SFX", "Mechanical SFX (M)"],
   xhair: ["XHAIR", "1px Cursor Crosshair (C)"],
@@ -28,7 +27,7 @@ export interface Sys05HeaderState {
 
 interface Sys05HeaderProps extends Sys05HeaderState {
   onTheme: (theme: string) => void;
-  onLanguage: (lang: keyof typeof LANGUAGES) => void;
+  onLanguage: (lang: keyof typeof SYS05_LANGUAGES) => void;
   onHud: (control: HudControl) => void;
   onCommand: () => void;
 }
@@ -139,7 +138,7 @@ export function Sys05Header({ workspace, theme, hud, commandOpen, onTheme, onLan
   function languageOptions() {
     return (
       <div className="chrome-options" role="group" aria-label={t("Language")}>
-        {(Object.keys(LANGUAGES) as (keyof typeof LANGUAGES)[]).map((code) => (
+        {(Object.keys(SYS05_LANGUAGES) as (keyof typeof SYS05_LANGUAGES)[]).map((code) => (
           <button
             key={code}
             type="button"
@@ -148,7 +147,7 @@ export function Sys05Header({ workspace, theme, hud, commandOpen, onTheme, onLan
             aria-pressed={lang === code}
             onClick={() => onLanguage(code)}
           >
-            {LANGUAGES[code]}
+            {SYS05_LANGUAGES[code]}
           </button>
         ))}
       </div>

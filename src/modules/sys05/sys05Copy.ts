@@ -350,17 +350,18 @@ export function translateSys05(lang: LangCode, source: string): string {
 }
 
 const LOCALE_KEY = "editorial-telemetry.sys05.locale";
+export const SYS05_LANGUAGES = { en: "English", ko: "한국어", ja: "日本語" } as const satisfies Record<LangCode, string>;
 
 function isLocale(value: string | null): value is LangCode {
-  return value === "ko" || value === "en" || value === "ja";
+  return value !== null && Object.hasOwn(SYS05_LANGUAGES, value);
 }
 
 export function readSys05Locale(): LangCode {
   try {
     const value = window.localStorage.getItem(LOCALE_KEY);
-    return isLocale(value) ? value : "ko";
+    return isLocale(value) ? value : "en";
   } catch {
-    return "ko";
+    return "en";
   }
 }
 

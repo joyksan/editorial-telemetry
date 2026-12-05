@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppFrame } from "../../components/layout/AppFrame";
+import { useTelemetryStore } from "../../stores/useTelemetryStore";
 import { Sys05Footer, Sys05Overlays } from "./Sys05Chrome";
 import { Sys05Header, type Sys05HeaderState } from "./Sys05Header";
 import { startSys05 } from "./sys05Runtime";
@@ -17,6 +18,7 @@ import "./sys05Surface.css";
 import "./sys05Utilities.css";
 
 export default function Sys05() {
+  const lang = useTelemetryStore((state) => state.lang);
   const root = useRef<HTMLDivElement>(null);
   const controller = useRef<ReturnType<typeof startSys05> | null>(null);
   const [transitActive, setTransitActive] = useState(false);
@@ -44,7 +46,7 @@ export default function Sys05() {
   }, []);
 
   return (
-    <div className="sys05-surface" lang="ko" data-theme="paper" ref={root}>
+    <div className="sys05-surface" lang={lang} data-theme="paper" ref={root}>
       <AppFrame className="page-frame">
         <Sys05Header
           {...headerState}

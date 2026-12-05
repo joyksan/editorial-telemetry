@@ -12,16 +12,19 @@ const INTRO = {
   ko: {
     title: ["여백 위의", "정밀한 신호"],
     description: "1px 스위스 그리드에 계측값, 지도, 악보를 배치합니다. 색은 활성 신호와 조작 상태를 표시합니다.",
+    staffDemo: "직원 웹 데모",
     lineage: "디자인 계보",
   },
   ja: {
     title: ["余白に", "精密な信号を"],
     description: "1pxのスイスグリッドに計測値、地図、楽譜を配置。色で稼働中の信号と操作状態を示します。",
+    staffDemo: "スタッフWebデモ",
     lineage: "デザインの系譜",
   },
   en: {
     title: ["Precision", "in open space"],
     description: "Telemetry, maps, and scores on a 1px Swiss grid. Color marks live signals and interaction states.",
+    staffDemo: "STAFF WEB DEMO",
     lineage: "Design lineage",
   },
 } as const;
@@ -72,9 +75,14 @@ export function LandingWorkspace() {
                 <span className="landing-title-line"><span>{text.title[1]}</span></span>
               </h1>
               <p>{text.description}</p>
-              <a className="wire-btn landing-enter telemetry" href={hashForWorkspace("index")} lang="en">
-                {workspaceLabel("index")} <span aria-hidden="true">→</span>
-              </a>
+              <div className="landing-actions">
+                <a className="wire-btn landing-enter telemetry" href={hashForWorkspace("index")} lang="en">
+                  {workspaceLabel("index")} <span aria-hidden="true">→</span>
+                </a>
+                <a className="wire-btn landing-staff telemetry" href="/s/A/work/">
+                  {text.staffDemo} <span aria-hidden="true">→</span>
+                </a>
+              </div>
             </>
           }
         />
